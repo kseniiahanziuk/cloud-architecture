@@ -1,0 +1,66 @@
+{
+    "InstanceProfiles": [
+        {
+            "Path": "/",
+            "InstanceProfileName": "LabInstanceProfile",
+            "InstanceProfileId": "AIPAX6ZEPZKDEDTEBX7HC",
+            "Arn": "arn:aws:iam::547147991686:instance-profile/LabInstanceProfile",
+            "CreateDate": "2026-10-31T11:00:15+00:00",
+            "Roles": [
+                {
+                    "Path": "/",
+                    "RoleName": "LabRole",
+                    "RoleId": "AROAX6ZEPZKDNBE2XD7SK",
+                    "Arn": "arn:aws:iam::547147991686:role/LabRole",
+                    "CreateDate": "2026-10-31T10:59:56+00:00",
+                    "AssumeRolePolicyDocument": {
+                        "Version": "2012-10-17",
+                        "Statement": [
+                            {
+                                "Effect": "Allow",
+                                "Principal": {
+                                    "AWS": "arn:aws:iam::547147991686:role/LabRole",
+                                    "Service": [
+                                        "kms.amazonaws.com",
+                                        "elasticmapreduce.amazonaws.com",
+                                        "resource-groups.amazonaws.com",
+                                        "elasticbeanstalk.amazonaws.com",
+                                        "ec2.application-autoscaling.amazonaws.com",
+                                        "ecs.amazonaws.com",
+                                        "cloudformation.amazonaws.com",
+                                        "states.amazonaws.com",
+                                        "eks-fargate-pods.amazonaws.com",
+                                        "s3.amazonaws.com",
+                                        "redshift.amazonaws.com",
+                                        "ssm.amazonaws.com",
+                                        "sagemaker.amazonaws.com",
+                                        "autoscaling.amazonaws.com",
+                                        "scheduler.amazonaws.com",
+                                        "batch.amazonaws.com",
+                                        "secretsmanager.amazonaws.com",
+                                        "glue.amazonaws.com",
+                                        "cognito-idp.amazonaws.com",
+                                        "kinesisanalytics.amazonaws.com",
+                                        "deepracer.amazonaws.com",
+                                        "events.amazonaws.com",
+                                        "cloudtrail.amazonaws.com",
+                                        "firehose.amazonaws.com",
+                                        "logs.amazonaws.com",
+                                        "iotevents.amazonaws.com",
+                                        "rekognition.amazonaws.com",
+                                        "codecommit.amazonaws.com",
+                                        "apigateway.amazonaws.com",
+                                        "codedeploy.amazonaws.com",
+                                        "athena.amazonaws.com",
+                                        "sqs.amazonaws.com"
+                                    ]
+                                },
+                                "Action": "sts:AssumeRole"
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

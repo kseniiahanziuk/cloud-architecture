@@ -1,0 +1,209 @@
+m1 $ aws cloudformation validate-template --template-body file://iac/network.yaml
+
+{
+    "Parameters": [
+        {
+{
+    "Parameters": [
+        {
+            "ParameterKey": "PrivateSubnetACidr",
+            "DefaultValue": "10.20.10.0/24",
+            "NoEcho": false
+        },
+        {
+            "ParameterKey": "PrivateSubnetBCidr",
+            "DefaultValue": "10.20.11.0/24",
+            "NoEcho": false
+        },
+        {
+            "ParameterKey": "VpcCidr",
+            "DefaultValue": "10.20.0.0/16",
+            "NoEcho": false
+        },
+        {
+            "ParameterKey": "PublicSubnetBCidr",
+            "DefaultValue": "10.20.1.0/24",
+            "NoEcho": false
+        },
+        {
+            "ParameterKey": "PublicSubnetACidr",
+            "DefaultValue": "10.20.0.0/24",
+            "NoEcho": false
+        }
+    ],
+    "Description": "Capstone M1 network: VPC with two public and two private subnets in two AZs, Internet Gateway for the public tier, S3 gateway endpoint for the private tier.\n"
+}
+
+m1 $ aws cloudformation create-change-set --stack-name capstone-network --change-set-name initial \
+>   --change-set-type CREATE --template-body file://iac/network.yaml
+
+{
+    "Id": "arn:aws:cloudformation:us-east-1:547147991686:changeSet/initial/02bdd646-3273-4fd1-ae4a-9800dd78a285",
+    "StackId": "arn:aws:cloudformation:us-east-1:547147991686:stack/capstone-network/8c7ef3c0-d531-11f1-ad3b-0e49357f6d55"
+}
+m1 $ aws cloudformation wait change-set-create-complete --stack-name capstone-network --change-set-name initial
+m1 $ 
+m1 $ aws cloudformation describe-change-set --stack-name capstone-network --change-set-name initial \
+>   --query "Changes[].ResourceChange.[Action,LogicalResourceId,ResourceType]" --output table
+-----------------------------------------------------------------------------------------
+|                                   DescribeChangeSet                                   |
++-----+---------------------------------------+-----------------------------------------+
+|  Add|  InternetGatewayAttachment            |  AWS::EC2::VPCGatewayAttachment         |
+|  Add|  InternetGateway                      |  AWS::EC2::InternetGateway              |
+|  Add|  PrivateRouteTable                    |  AWS::EC2::RouteTable                   |
+|  Add|  PrivateSubnetARouteTableAssociation  |  AWS::EC2::SubnetRouteTableAssociation  |
+|  Add|  PrivateSubnetA                       |  AWS::EC2::Subnet                       |
+|  Add|  PrivateSubnetBRouteTableAssociation  |  AWS::EC2::SubnetRouteTableAssociation  |
+|  Add|  PrivateSubnetB                       |  AWS::EC2::Subnet                       |
+|  Add|  PublicDefaultRoute                   |  AWS::EC2::Route                        |
+|  Add|  PublicRouteTable                     |  AWS::EC2::RouteTable                   |
+|  Add|  PublicSubnetARouteTableAssociation   |  AWS::EC2::SubnetRouteTableAssociation  |
+|  Add|  PublicSubnetA                        |  AWS::EC2::Subnet                       |
+|  Add|  PublicSubnetBRouteTableAssociation   |  AWS::EC2::SubnetRouteTableAssociation  |
+|  Add|  PublicSubnetB                        |  AWS::EC2::Subnet                       |
+|  Add|  S3GatewayEndpoint                    |  AWS::EC2::VPCEndpoint                  |
+|  Add|  Vpc                                  |  AWS::EC2::VPC                          |
++-----+---------------------------------------+-----------------------------------------+
+m1 $ date -u
+Sat Oct 31 01:47:36 PM UTC 2026
+m1 $ aws cloudformation execute-change-set --stack-name capstone-network --change-set-name initial
+m1 $ time aws cloudformation wait stack-create-complete --stack-name capstone-network
+
+real    1m0.966s
+user    0m0.671s
+sys     0m0.115s
+m1 $ date -u
+Sat Oct 31 01:49:42 PM UTC 2026
+m1 $ aws cloudformation describe-stacks --stack-name capstone-network --query "Stacks[0].Outputs" --output table
+---------------------------------------------------------------------------------
+|                                DescribeStacks                                 |
++----------------------------+---------------------+----------------------------+
+|         ExportName         |      OutputKey      |        OutputValue         |
++----------------------------+---------------------+----------------------------+
+|  capstone-PrivateRouteTable|  PrivateRouteTable  |  rtb-08a7f5b1b82311398     |
+|  capstone-PrivateSubnetA   |  PrivateSubnetA     |  subnet-0f425424b5ac1aa07  |
+|  capstone-PrivateSubnetB   |  PrivateSubnetB     |  subnet-0590045aa8090293a  |
+|  capstone-VpcId            |  VpcId              |  vpc-022e771f4fbc83e06     |
+|  capstone-VpcCidr          |  VpcCidr            |  10.20.0.0/16              |
+|  capstone-PublicSubnetB    |  PublicSubnetB      |  subnet-02b289ee118543953  |
+|  capstone-PublicSubnetA    |  PublicSubnetA      |  subnet-0a69c44bfddf8ab6e  |
++----------------------------+---------------------+----------------------------+
+m1 $ aws cloudformation list-exports --query "Exports[].[Name,Value]" --output table
+------------------------------------------------------------
+|                        ListExports                       |
++-----------------------------+----------------------------+
+|  capstone-PrivateRouteTable |  rtb-08a7f5b1b82311398     |
+|  capstone-PrivateSubnetA    |  subnet-0f425424b5ac1aa07  |
+|  capstone-PrivateSubnetB    |  subnet-0590045aa8090293a  |
+|  capstone-PublicSubnetA     |  subnet-0a69c44bfddf8ab6e  |
+|  capstone-PublicSubnetB     |  subnet-02b289ee118543953  |
+|  capstone-VpcCidr           |  10.20.0.0/16              |
+|  capstone-VpcId             |  vpc-022e771f4fbc83e06     |
++-----------------------------+----------------------------+
+m1 $ VPC_ID=$(aws cloudformation list-exports --query "Exports[?Name=='capstone-VpcId'].Value" --output text)
+m1 $ echo $VPC_ID
+vpc-022e771f4fbc83e06
+m1 $ aws ec2 describe-subnets --filters Name=vpc-id,Values=$VPC_ID \
+>   --query "sort_by(Subnets,&CidrBlock)[].[Tags[?Key=='Name']|[0].Value,CidrBlock,AvailabilityZone,MapPublicIpOnLaunch]" \
+>   --output table
+----------------------------------------------------------------
+|                        DescribeSubnets                       |
++---------------------+-----------------+-------------+--------+
+|  capstone-public-a  |  10.20.0.0/24   |  us-east-1a |  True  |
+|  capstone-public-b  |  10.20.1.0/24   |  us-east-1b |  True  |
+|  capstone-private-a |  10.20.10.0/24  |  us-east-1a |  False |
+|  capstone-private-b |  10.20.11.0/24  |  us-east-1b |  False |
++---------------------+-----------------+-------------+--------+
+m1 $ 
+m1 $ for RT in capstone-rt-public capstone-rt-private; do
+>   echo "=== $RT"
+>   aws ec2 describe-route-tables --filters Name=vpc-id,Values=$VPC_ID Name=tag:Name,Values=$RT \
+>     --query "RouteTables[0].Routes[].[DestinationCidrBlock||DestinationPrefixListId,GatewayId,State]" --output table
+>   aws ec2 describe-route-tables --filters Name=vpc-id,Values=$VPC_ID Name=tag:Name,Values=$RT \
+>     --query "RouteTables[0].Associations[].SubnetId" --output text
+> done
+=== capstone-rt-public
+
+-----------------------------------------------------
+|                DescribeRouteTables                |
++---------------+-------------------------+---------+
+|  10.20.0.0/16 |  local                  |  active |
+|  0.0.0.0/0    |  igw-0e1a9d0894423b1ee  |  active |
++---------------+-------------------------+---------+
+subnet-02b289ee118543953        subnet-0a69c44bfddf8ab6e
+=== capstone-rt-private
+------------------------------------------------------
+|                 DescribeRouteTables                |
++---------------+--------------------------+---------+
+|  10.20.0.0/16 |  local                   |  active |
+|  pl-63a5400a  |  vpce-068b5902727223c6c  |  active |
++---------------+--------------------------+---------+
+subnet-0f425424b5ac1aa07        subnet-0590045aa8090293a
+m1 $ 
+m1 $ aws ec2 describe-vpc-endpoints --filters Name=vpc-id,Values=$VPC_ID \
+>   --query "VpcEndpoints[].[ServiceName,VpcEndpointType,State]" --output table
+--------------------------------------------------------
+|                 DescribeVpcEndpoints                 |
++-----------------------------+----------+-------------+
+|  com.amazonaws.us-east-1.s3 |  Gateway |  available  |
++-----------------------------+----------+-------------+
+m1 $ 
+m1 $ aws ec2 describe-internet-gateways --filters Name=attachment.vpc-id,Values=$VPC_ID \
+>   --query "InternetGateways[].[InternetGatewayId,Attachments[0].State]" --output table
+----------------------------------------
+|       DescribeInternetGateways       |
++------------------------+-------------+
+|  igw-0e1a9d0894423b1ee |  available  |
++------------------------+-------------+
+m1 $ AMI=$(aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 \
+>       --query Parameter.Value --output text)
+m1 $ PUB_A=$(aws cloudformation list-exports --query "Exports[?Name=='capstone-PublicSubnetA'].Value" --output text)
+m1 $ PRIV_A=$(aws cloudformation list-exports --query "Exports[?Name=='capstone-PrivateSubnetA'].Value" --output text)
+m1 $ 
+m1 $ SG_ID=$(aws ec2 create-security-group --group-name capstone-m1-test --description "M1 reachability test" \
+>         --vpc-id $VPC_ID --query GroupId --output text)
+m1 $ aws ec2 authorize-security-group-ingress --group-id $SG_ID --protocol icmp --port -1 --cidr 10.20.0.0/16
+{
+    "Return": true,
+    "SecurityGroupRules": [
+        {
+            "SecurityGroupRuleId": "sgr-04208f274bfa3483d",
+            "GroupId": "sg-0adcc465e5cf5f12e",
+            "GroupOwnerId": "547147991686",
+            "IsEgress": false,
+            "IpProtocol": "icmp",
+            "FromPort": -1,
+            "ToPort": -1,
+            "CidrIpv4": "10.20.0.0/16",
+            "SecurityGroupRuleArn": "arn:aws:ec2:us-east-1:547147991686:security-group-rule/sgr-04208f274bfa3483d"
+        }
+    ]
+}
+m1 $ 
+m1 $ PUB_ID=$(aws ec2 run-instances --image-id $AMI --instance-type t3.micro --subnet-id $PUB_A \
+>   --security-group-ids $SG_ID --iam-instance-profile Name=LabInstanceProfile \
+>   --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=m1-test-public}]' \
+>   --query "Instances[0].InstanceId" --output text)
+m1 $ PRIV_ID=$(aws ec2 run-instances --image-id $AMI --instance-type t3.micro --subnet-id $PRIV_A \
+>   --security-group-ids $SG_ID --iam-instance-profile Name=LabInstanceProfile \
+>   --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=m1-test-private}]' \
+>   --query "Instances[0].InstanceId" --output text)
+m1 $ echo "public=$PUB_ID private=$PRIV_ID sg=$SG_ID"
+public=i-0cb9f00261d0628db private=i-054665e4edd936925 sg=sg-0adcc465e5cf5f12e
+m1 $ 
+m1 $ aws ec2 wait instance-running --instance-ids $PUB_ID $PRIV_ID
+m1 $ aws ec2 describe-instances --instance-ids $PUB_ID $PRIV_ID \
+>   --query "Reservations[].Instances[].[Tags[?Key=='Name']|[0].Value,PrivateIpAddress,PublicIpAddress]" --output table
+-----------------------------------------------------
+|                 DescribeInstances                 |
++-----------------+----------------+----------------+
+|  m1-test-private|  10.20.10.134  |  None          |
+|  m1-test-public |  10.20.0.155   |  32.197.48.23  |
++-----------------+----------------+----------------+
+m1 $ aws ssm describe-instance-information --query "InstanceInformationList[].[InstanceId,PingStatus]" --output table
+-----------------------------------
+|   DescribeInstanceInformation   |
++----------------------+----------+
+|  i-0cb9f00261d0628db |  Online  |
++----------------------+----------+
+m1 $ 

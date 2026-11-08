@@ -1,0 +1,15 @@
+schema: spec-driven
+
+context: |
+  Cloud Architectures capstone: a light, DynamoDB-like key-value store built over five milestones.
+  All AWS work runs in an AWS Academy sandbox in us-east-1. IAM write actions are refused there,
+  and credentials are temporary and change every session.
+  Infrastructure is described in AWS CloudFormation (YAML). Application code from M2 is Python.
+
+rules:
+  proposal:
+    - State explicitly what is out of scope
+    - List the ADRs that must exist before implementation starts
+  tasks:
+    - ADR tasks come before any implementation task
+    - Every task produces evidence (file, screenshot or stack event) that can be shown at the defense

@@ -1,0 +1,403 @@
+~ $ aws iam list-instance-profiles-for-role --role-name LabRole
+{
+    "InstanceProfiles": [
+        {
+            "Path": "/",
+            "InstanceProfileName": "LabInstanceProfile",
+            "InstanceProfileId": "AIPAX6ZEPZKDEDTEBX7HC",
+            "Arn": "arn:aws:iam::547147991686:instance-profile/LabInstanceProfile",
+            "CreateDate": "2026-10-31T11:00:15+00:00",
+            "Roles": [
+                {
+                    "Path": "/",
+                    "RoleName": "LabRole",
+                    "RoleId": "AROAX6ZEPZKDNBE2XD7SK",
+                    "Arn": "arn:aws:iam::547147991686:role/LabRole",
+                    "CreateDate": "2026-10-31T10:59:56+00:00",
+                    "AssumeRolePolicyDocument": {
+                        "Version": "2012-10-17",
+                        "Statement": [
+                            {
+                                "Effect": "Allow",
+                                "Principal": {
+                                    "AWS": "arn:aws:iam::547147991686:role/LabRole",
+                                    "Service": [
+                                        "kms.amazonaws.com",
+                                        "elasticmapreduce.amazonaws.com",
+                                        "resource-groups.amazonaws.com",
+                                        "elasticbeanstalk.amazonaws.com",
+                                        "ec2.application-autoscaling.amazonaws.com",
+                                        "ecs.amazonaws.com",
+                                        "cloudformation.amazonaws.com",
+                                        "states.amazonaws.com",
+                                        "eks-fargate-pods.amazonaws.com",
+                                        "s3.amazonaws.com",
+                                        "redshift.amazonaws.com",
+                                        "ssm.amazonaws.com",
+                                        "sagemaker.amazonaws.com",
+                                        "autoscaling.amazonaws.com",
+                                        "scheduler.amazonaws.com",
+                                        "batch.amazonaws.com",
+                                        "secretsmanager.amazonaws.com",
+                                        "glue.amazonaws.com",
+                                        "cognito-idp.amazonaws.com",
+                                        "kinesisanalytics.amazonaws.com",
+                                        "deepracer.amazonaws.com",
+                                        "events.amazonaws.com",
+                                        "cloudtrail.amazonaws.com",
+                                        "firehose.amazonaws.com",
+                                        "logs.amazonaws.com",
+                                        "iotevents.amazonaws.com",
+                                        "rekognition.amazonaws.com",
+                                        "codecommit.amazonaws.com",
+                                        "apigateway.amazonaws.com",
+                                        "codedeploy.amazonaws.com",
+                                        "athena.amazonaws.com",
+                                        "sqs.amazonaws.com"
+                                    ]
+                                },
+                                "Action": "sts:AssumeRole"
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}
+~
+~
+~
+~
+~
+                                        "apigateway.amazonaws.com",
+                                        "codedeploy.amazonaws.com",
+                                        "apigateway.amazonaws.com",
+                                        "codedeploy.amazonaws.com",
+                                        "athena.amazonaws.com",
+                                        "sqs.amazonaws.com"
+                                    ]
+                                },
+                                "Action": "sts:AssumeRole"
+                                "Action": "sts:AssumeRole"
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}
+
+~ $ aws iam simulate-principal-policy \
+>   --policy-source-arn arn:aws:iam::${ACCOUNT_ID}:role/LabRole \
+>   --action-names iam:CreateRole iam:CreatePolicy ec2:CreateVpc ec2:RunInstances s3:GetObject s3:PutObject \
+>   > command_outputs/role_dissection/labrole-policy-simulator.json
+bash: command_outputs/role_dissection/labrole-policy-simulator.json: No such file or directory
+~ $ mkdir -p command_outputs/role_dissection iac
+~ $ aws iam get-role --role-name LabRole > command_outputs/role_dissection/labrole-get-role.json
+~ $ cat > viewer-policy.json <<'EOF'
+> {
+>   "Version": "2012-10-17",
+>   "Statement": [
+>     {
+>       "Sid": "AllowViewMetadata",
+>       "Effect": "Allow",
+>       "Action": [
+>         "ec2:Describe*", "elasticloadbalancing:Describe*", "autoscaling:Describe*",
+>         "cloudformation:Describe*", "cloudformation:List*", "cloudformation:GetTemplateSummary",
+>         "s3:ListAllMyBuckets", "s3:GetBucketLocation", "s3:GetBucketTagging",
+>         "dynamodb:DescribeTable", "dynamodb:ListTables",
+>         "cloudwatch:Describe*", "cloudwatch:GetMetricData", "cloudwatch:ListMetrics",
+>         "logs:DescribeLogGroups", "iam:GetRole", "iam:ListRoles", "iam:ListAttachedRolePolicies"
+>       ],
+>       "Resource": "*"
+>     },
+>     {
+>       "Sid": "DenyDataReads",
+>       "Effect": "Deny",
+>       "Action": [
+>         "s3:GetObject*", "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:Scan",
+>         "secretsmanager:GetSecretValue", "ssm:GetParameter*", "logs:GetLogEvents", "logs:FilterLogEvents"
+>       ],
+>       "Resource": "*"
+>     }
+>   ]
+> }
+> EOF
+~ $ aws iam get-role --role-name LabRole
+{
+    "Role": {
+        "Path": "/",
+        "RoleName": "LabRole",
+        "RoleId": "AROAX6ZEPZKDNBE2XD7SK",
+        "Arn": "arn:aws:iam::547147991686:role/LabRole",
+        "CreateDate": "2026-10-31T10:59:56+00:00",
+        "AssumeRolePolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {
+                        "Service": [
+                            "dynamodb.amazonaws.com",
+                            "databrew.amazonaws.com",
+                            "lambda.amazonaws.com",
+                            "codecommit.amazonaws.com",
+                            "ecs-tasks.amazonaws.com",
+                            "sns.amazonaws.com",
+                            "iotanalytics.amazonaws.com",
+                            "rds.amazonaws.com",
+                            "iot.amazonaws.com",
+                            "servicecatalog.amazonaws.com",
+                            "backup.amazonaws.com",
+                            "kinesisanalytics.amazonaws.com",
+                            "pipes.amazonaws.com",
+                            "forecast.amazonaws.com",
+                            "ec2.amazonaws.com",
+                            "apigateway.amazonaws.com",
+                            "s3.amazonaws.com",
+                            "kinesis.amazonaws.com",
+                            "ec2.application-autoscaling.amazonaws.com",
+                            "elasticloadbalancing.amazonaws.com",
+                            "cloudformation.amazonaws.com",
+                            "eks.amazonaws.com",
+                            "rekognition.amazonaws.com",
+                            "application-autoscaling.amazonaws.com",
+                            "sqs.amazonaws.com",
+                            "codedeploy.amazonaws.com",
+                            "elasticfilesystem.amazonaws.com",
+                            "athena.amazonaws.com",
+                            "ssm.amazonaws.com",
+                            "ecs.amazonaws.com",
+                            "secretsmanager.amazonaws.com",
+                            "redshift.amazonaws.com",
+                            "elasticmapreduce.amazonaws.com",
+                            "autoscaling.amazonaws.com",
+                            "sagemaker.amazonaws.com",
+                            "codewhisperer.amazonaws.com",
+                            "kms.amazonaws.com",
+                            "resource-groups.amazonaws.com",
+                            "eks-fargate-pods.amazonaws.com",
+                            "cognito-idp.amazonaws.com",
+                            "credentials.iot.amazonaws.com",
+                            "glue.amazonaws.com",
+                            "deepracer.amazonaws.com",
+                            "logs.amazonaws.com",
+                            "firehose.amazonaws.com",
+                            "scheduler.amazonaws.com",
+                            "batch.amazonaws.com",
+                            "cloudtrail.amazonaws.com",
+                            "iotevents.amazonaws.com",
+                            "states.amazonaws.com",
+                            "events.amazonaws.com",
+                            "elasticbeanstalk.amazonaws.com"
+                        ],
+                        "AWS": "arn:aws:iam::547147991686:role/LabRole"
+                    },
+                    "Action": "sts:AssumeRole"
+                }
+            ]
+        },
+        "Description": "",
+        "MaxSessionDuration": 3600,
+        "Tags": [
+            {
+                "Key": "cloudlab",
+                "Value": "c235010a5906184l18043995t1w547147991686"
+            }
+        ],
+        "RoleLastUsed": {}
+    }
+}
+
+~ $ aws iam get-role --role-name LabRole \
+>   --query "Role.{MaxSessionDuration:MaxSessionDuration,RoleLastUsed:RoleLastUsed,CreateDate:CreateDate}"
+{
+    "MaxSessionDuration": 3600,
+    "RoleLastUsed": {},
+    "CreateDate": "2026-10-31T10:59:56+00:00"
+}
+~ $ aws iam get-role --role-name LabRole \
+>   --query "Role.AssumeRolePolicyDocument.Statement[].Principal.Service" --output text | tr '\t' '\n' | sort
+apigateway.amazonaws.com
+application-autoscaling.amazonaws.com
+athena.amazonaws.com
+autoscaling.amazonaws.com
+backup.amazonaws.com
+batch.amazonaws.com
+cloudformation.amazonaws.com
+cloudtrail.amazonaws.com
+codecommit.amazonaws.com
+codedeploy.amazonaws.com
+codewhisperer.amazonaws.com
+cognito-idp.amazonaws.com
+credentials.iot.amazonaws.com
+databrew.amazonaws.com
+deepracer.amazonaws.com
+dynamodb.amazonaws.com
+ec2.amazonaws.com
+ec2.application-autoscaling.amazonaws.com
+ecs.amazonaws.com
+ecs-tasks.amazonaws.com
+eks.amazonaws.com
+eks-fargate-pods.amazonaws.com
+elasticbeanstalk.amazonaws.com
+elasticfilesystem.amazonaws.com
+elasticloadbalancing.amazonaws.com
+elasticmapreduce.amazonaws.com
+events.amazonaws.com
+firehose.amazonaws.com
+forecast.amazonaws.com
+glue.amazonaws.com
+iot.amazonaws.com
+iotanalytics.amazonaws.com
+iotevents.amazonaws.com
+kinesis.amazonaws.com
+kinesisanalytics.amazonaws.com
+kms.amazonaws.com
+lambda.amazonaws.com
+logs.amazonaws.com
+pipes.amazonaws.com
+rds.amazonaws.com
+redshift.amazonaws.com
+rekognition.amazonaws.com
+resource-groups.amazonaws.com
+s3.amazonaws.com
+sagemaker.amazonaws.com
+scheduler.amazonaws.com
+secretsmanager.amazonaws.com
+servicecatalog.amazonaws.com
+sns.amazonaws.com
+sqs.amazonaws.com
+ssm.amazonaws.com
+states.amazonaws.com
+~ $ aws iam list-role-policies --role-name LabRole
+{
+    "PolicyNames": []
+}
+~ $ aws iam get-policy-version --policy-arn arn:aws:iam::$ACCOUNT_ID:policy/Pvoclabs1 \
+>   --version-id $(aws iam get-policy --policy-arn arn:aws:iam::$ACCOUNT_ID:policy/Pvoclabs1 --query Policy.DefaultVersionId --output text)
+
+aws: [ERROR]: An error occurred (AccessDenied) when calling the GetPolicy operation: User: arn:aws:sts::547147991686:assumed-role/voclabs/user5166191=khanziuk@kse.org.ua is not authorized to perform: iam:GetPolicy on resource: policy arn:aws:iam::547147991686:policy/Pvoclabs1 with an explicit deny in an identity-based policy: arn:aws:iam::547147991686:policy/Pvoclabs2
+
+aws: [ERROR]: An error occurred (ParamValidation): argument --version-id: expected one argument
+
+usage: aws [options] <command> <subcommand> [<subcommand> ...] [parameters]
+To see help text, you can run:
+
+  aws help
+  aws <command> help
+  aws <command> <subcommand> help
+
+~ $ aws iam get-policy-version --policy-arn arn:aws:iam::$ACCOUNT_ID:policy/Pvoclabs2 \
+>   --version-id $(aws iam get-policy --policy-arn arn:aws:iam::$ACCOUNT_ID:policy/Pvoclabs2 --query Policy.DefaultVersionId --output text)
+
+aws: [ERROR]: An error occurred (AccessDenied) when calling the GetPolicy operation: User: arn:aws:sts::547147991686:assumed-role/voclabs/user5166191=khanziuk@kse.org.ua is not authorized to perform: iam:GetPolicy on resource: policy arn:aws:iam::547147991686:policy/Pvoclabs2 with an explicit deny in an identity-based policy: arn:aws:iam::547147991686:policy/Pvoclabs2
+
+aws: [ERROR]: An error occurred (ParamValidation): argument --version-id: expected one argument
+
+usage: aws [options] <command> <subcommand> [<subcommand> ...] [parameters]
+To see help text, you can run:
+
+  aws help
+  aws <command> help
+  aws <command> <subcommand> help
+
+~ $ for ARN in $(aws iam list-attached-role-policies --role-name LabRole \
+>                --query "AttachedPolicies[?contains(PolicyName,'VocLabPolicy')].PolicyArn" --output text); do
+>   echo "=== $ARN"
+>   aws iam get-policy-version --policy-arn $ARN \
+>     --version-id $(aws iam get-policy --policy-arn $ARN --query Policy.DefaultVersionId --output text)
+> done
+=== arn:aws:iam::547147991686:policy/c235010a5906184l18043995t1w547147991686-VocLabPolicy2-ODuJ8U0ozUtJ
+
+aws: [ERROR]: An error occurred (AccessDenied) when calling the GetPolicy operation: User: arn:aws:sts::547147991686:assumed-role/voclabs/user5166191=khanziuk@kse.org.ua is not authorized to perform: iam:GetPolicy on resource: policy arn:aws:iam::547147991686:policy/c235010a5906184l18043995t1w547147991686-VocLabPolicy2-ODuJ8U0ozUtJ with an explicit deny in an identity-based policy: arn:aws:iam::547147991686:policy/Pvoclabs1
+
+aws: [ERROR]: An error occurred (ParamValidation): argument --version-id: expected one argument
+
+usage: aws [options] <command> <subcommand> [<subcommand> ...] [parameters]
+To see help text, you can run:
+
+  aws help
+  aws <command> help
+  aws <command> <subcommand> help
+
+=== arn:aws:iam::547147991686:policy/c235010a5906184l18043995t1w547147991686-VocLabPolicy1-HzfOPCz29qyZ
+
+aws: [ERROR]: An error occurred (AccessDenied) when calling the GetPolicy operation: User: arn:aws:sts::547147991686:assumed-role/voclabs/user5166191=khanziuk@kse.org.ua is not authorized to perform: iam:GetPolicy on resource: policy arn:aws:iam::547147991686:policy/c235010a5906184l18043995t1w547147991686-VocLabPolicy1-HzfOPCz29qyZ with an explicit deny in an identity-based policy: arn:aws:iam::547147991686:policy/Pvoclabs1
+
+aws: [ERROR]: An error occurred (ParamValidation): argument --version-id: expected one argument
+
+usage: aws [options] <command> <subcommand> [<subcommand> ...] [parameters]
+To see help text, you can run:
+
+  aws help
+  aws <command> help
+  aws <command> <subcommand> help
+
+=== arn:aws:iam::547147991686:policy/c235010a5906184l18043995t1w547147991686-VocLabPolicy3-1kvDFxWHvU84
+
+aws: [ERROR]: An error occurred (AccessDenied) when calling the GetPolicy operation: User: arn:aws:sts::547147991686:assumed-role/voclabs/user5166191=khanziuk@kse.org.ua is not authorized to perform: iam:GetPolicy on resource: policy arn:aws:iam::547147991686:policy/c235010a5906184l18043995t1w547147991686-VocLabPolicy3-1kvDFxWHvU84 with an explicit deny in an identity-based policy: arn:aws:iam::547147991686:policy/Pvoclabs1
+
+aws: [ERROR]: An error occurred (ParamValidation): argument --version-id: expected one argument
+
+usage: aws [options] <command> <subcommand> [<subcommand> ...] [parameters]
+To see help text, you can run:
+
+  aws help
+  aws <command> help
+  aws <command> <subcommand> help
+
+~ $ aws iam simulate-principal-policy \
+>   --policy-source-arn arn:aws:iam::$ACCOUNT_ID:role/voclabs \
+>   --action-names iam:CreateRole iam:CreatePolicy ec2:CreateVpc ec2:RunInstances s3:GetObject \
+>   --query "EvaluationResults[].[EvalActionName,EvalDecision,MatchedStatements[0].SourcePolicyId]" --output table
+---------------------------------------------------
+|             SimulatePrincipalPolicy             |
++------------------+----------------+-------------+
+|  iam:CreateRole  |  implicitDeny  |  None       |
+|  iam:CreatePolicy|  allowed       |  Pvoclabs1  |
+|  ec2:CreateVpc   |  allowed       |  Pvoclabs1  |
+|  ec2:RunInstances|  allowed       |  Pvoclabs1  |
+|  s3:GetObject    |  allowed       |  Pvoclabs1  |
++------------------+----------------+-------------+
+~ $ 
+~ $ aws iam simulate-principal-policy \
+>   --policy-source-arn arn:aws:iam::$ACCOUNT_ID:role/LabRole \
+>   --action-names iam:CreateRole iam:CreatePolicy ec2:CreateVpc ec2:RunInstances s3:GetObject s3:PutObject \
+>   --query "EvaluationResults[].[EvalActionName,EvalDecision,MatchedStatements[0].SourcePolicyId]" --output table
+------------------------------------------------------------------------------------------------------------
+|                                          SimulatePrincipalPolicy                                         |
++------------------+---------------+-----------------------------------------------------------------------+
+|  iam:CreateRole  |  implicitDeny |  None                                                                 |
+|  iam:CreatePolicy|  allowed      |  c235010a5906184l18043995t1w547147991686-VocLabPolicy2-ODuJ8U0ozUtJ   |
+|  ec2:CreateVpc   |  allowed      |  c235010a5906184l18043995t1w547147991686-VocLabPolicy1-HzfOPCz29qyZ   |
+|  ec2:RunInstances|  allowed      |  c235010a5906184l18043995t1w547147991686-VocLabPolicy1-HzfOPCz29qyZ   |
+|  s3:GetObject    |  allowed      |  c235010a5906184l18043995t1w547147991686-VocLabPolicy1-HzfOPCz29qyZ   |
+|  s3:PutObject    |  allowed      |  c235010a5906184l18043995t1w547147991686-VocLabPolicy1-HzfOPCz29qyZ   |
++------------------+---------------+-----------------------------------------------------------------------+
+~ $ aws iam create-policy --policy-name probe-policy --policy-document file://viewer-policy.json
+{
+    "Policy": {
+        "PolicyName": "probe-policy",
+        "PolicyId": "ANPAX6ZEPZKDDZRUQTGW6",
+        "Arn": "arn:aws:iam::547147991686:policy/probe-policy",
+        "Path": "/",
+        "DefaultVersionId": "v1",
+        "AttachmentCount": 0,
+        "PermissionsBoundaryUsageCount": 0,
+        "IsAttachable": true,
+        "CreateDate": "2026-10-31T13:12:23+00:00",
+        "UpdateDate": "2026-10-31T13:12:23+00:00"
+    }
+}
+~ $ aws iam delete-policy --policy-arn arn:aws:iam::$ACCOUNT_ID:policy/probe-policy
+~ $ aws ec2 describe-vpcs --region us-west-2 --query "Vpcs[].VpcId"
+[
+    "vpc-003cda7c005d37fce"
+]
+~ $ aws ec2 describe-vpcs --region us-west-1 --query "Vpcs[].VpcId"
+
+aws: [ERROR]: An error occurred (UnauthorizedOperation) when calling the DescribeVpcs operation: You are not authorized to perform this operation. User: arn:aws:sts::547147991686:assumed-role/voclabs/user5166191=khanziuk@kse.org.ua is not authorized to perform: ec2:DescribeVpcs because no identity-based policy allows the ec2:DescribeVpcs action
+~ $ 

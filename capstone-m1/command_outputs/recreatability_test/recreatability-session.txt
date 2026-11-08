@@ -1,0 +1,173 @@
+m1 $ aws cloudformation list-imports --export-name capstone-VpcId 2>&1 | tail -1
+
+aws: [ERROR]: An error occurred (ValidationError) when calling the ListImports operation: Export 'capstone-VpcId' is not imported by any stack.
+m1 $ aws ec2 describe-instances --filters Name=vpc-id,Values=$VPC_ID Name=instance-state-name,Values=pending,running,stopping,stopped \
+>   --query "Reservations[].Instances[].InstanceId"
+[]
+m1 $ date -u
+Sat Oct 31 02:48:51 PM UTC 2026
+m1 $ aws cloudformation delete-stack --stack-name capstone-network
+
+m1 $ time aws cloudformation wait stack-delete-complete --stack-name capstone-network
+
+real    0m30.925s
+user    0m0.662s
+sys     0m0.122s
+m1 $ date -u
+Sat Oct 31 02:49:23 PM UTC 2026
+m1 $ aws ec2 describe-vpcs --filters Name=tag:Name,Values=capstone-vpc --query "Vpcs[].VpcId"
+[]
+m1 $ date -u
+Sat Oct 31 02:50:48 PM UTC 2026
+m1 $ time aws cloudformation deploy --stack-name capstone-network --template-file iac/network.yaml
+
+Waiting for changeset to be created..
+Waiting for stack create/update to complete
+Successfully created/updated stack - capstone-network
+
+real    1m6.829s
+user    0m0.707s
+sys     0m0.095s
+m1 $ date -u
+Sat Oct 31 02:51:55 PM UTC 2026
+m1 $ 
+m1 $ aws cloudformation describe-stack-events --stack-name capstone-network \
+>   --query "reverse(StackEvents)[].[Timestamp,LogicalResourceId,ResourceStatus]" --output table
+---------------------------------------------------------------------------------------------------
+|                                       DescribeStackEvents                                       |
++-----------------------------------+---------------------------------------+---------------------+
+|  2026-10-31T14:50:49.398000+00:00 |  capstone-network                     |  REVIEW_IN_PROGRESS |
+|  2026-10-31T14:50:54.796000+00:00 |  capstone-network                     |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:50:56.572000+00:00 |  InternetGateway                      |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:50:56.572000+00:00 |  Vpc                                  |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:50:57.443000+00:00 |  InternetGateway                      |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:50:57.882000+00:00 |  InternetGateway                      |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:50:58.173000+00:00 |  Vpc                                  |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:10.067000+00:00 |  Vpc                                  |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:10.414000+00:00 |  PrivateRouteTable                    |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:10.416000+00:00 |  PublicRouteTable                     |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:10.417000+00:00 |  PublicSubnetA                        |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:10.424000+00:00 |  PrivateSubnetB                       |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:10.426000+00:00 |  InternetGatewayAttachment            |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:10.433000+00:00 |  PrivateSubnetA                       |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:10.443000+00:00 |  PublicSubnetB                        |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:11.292000+00:00 |  PublicSubnetB                        |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:11.309000+00:00 |  PublicRouteTable                     |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:11.323000+00:00 |  InternetGatewayAttachment            |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:11.327000+00:00 |  PublicSubnetA                        |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:11.382000+00:00 |  PrivateRouteTable                    |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:11.427000+00:00 |  PrivateSubnetB                       |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:11.462000+00:00 |  PrivateSubnetA                       |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:11.789000+00:00 |  PublicRouteTable                     |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:11.849000+00:00 |  PrivateRouteTable                    |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:12.061000+00:00 |  S3GatewayEndpoint                    |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:13.187000+00:00 |  InternetGatewayAttachment            |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:13.278000+00:00 |  InternetGateway                      |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:14.471000+00:00 |  PrivateSubnetB                       |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:14.483000+00:00 |  PrivateSubnetA                       |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:14.659000+00:00 |  PublicSubnetA                        |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:14.711000+00:00 |  PublicSubnetB                        |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:14.841000+00:00 |  PrivateSubnetARouteTableAssociation  |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:14.859000+00:00 |  PrivateSubnetBRouteTableAssociation  |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:14.887000+00:00 |  S3GatewayEndpoint                    |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:14.999000+00:00 |  PublicSubnetARouteTableAssociation   |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:15.048000+00:00 |  PublicSubnetBRouteTableAssociation   |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:15.417000+00:00 |  S3GatewayEndpoint                    |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:16.127000+00:00 |  PrivateSubnetARouteTableAssociation  |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:16.160000+00:00 |  PublicSubnetARouteTableAssociation   |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:16.230000+00:00 |  PrivateSubnetBRouteTableAssociation  |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:16.287000+00:00 |  PublicSubnetBRouteTableAssociation   |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:16.660000+00:00 |  PrivateSubnetARouteTableAssociation  |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:16.673000+00:00 |  PublicSubnetARouteTableAssociation   |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:16.782000+00:00 |  PrivateSubnetBRouteTableAssociation  |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:16.833000+00:00 |  PublicSubnetBRouteTableAssociation   |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:22.010000+00:00 |  PublicRouteTable                     |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:22.138000+00:00 |  PrivateRouteTable                    |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:22.380000+00:00 |  PublicDefaultRoute                   |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:23.490000+00:00 |  PublicDefaultRoute                   |  CREATE_IN_PROGRESS |
+|  2026-10-31T14:51:24.004000+00:00 |  PublicDefaultRoute                   |  CREATE_COMPLETE    |
+|  2026-10-31T14:51:25.679000+00:00 |  capstone-network                     |  CREATE_COMPLETE    |
++-----------------------------------+---------------------------------------+---------------------+
+
+m1 $ VPC_ID=$(aws cloudformation list-exports --query "Exports[?Name=='capstone-VpcId'].Value" --output text)
+m1 $ aws cloudformation describe-stack-resources --stack-name capstone-network \
+>   --query "StackResources[].[LogicalResourceId,PhysicalResourceId]" --output table
+----------------------------------------------------------------------------
+|                          DescribeStackResources                          |
++--------------------------------------+-----------------------------------+
+|  InternetGateway                     |  igw-028634fe713d20c75            |
+|  InternetGatewayAttachment           |  IGW|vpc-067105188035b3bbe        |
+|  PrivateRouteTable                   |  rtb-092733b086cd6ff96            |
+|  PrivateSubnetA                      |  subnet-02aa6db6b03fbfdb2         |
+|  PrivateSubnetARouteTableAssociation |  rtbassoc-07fbfa45f53e7c45d       |
+|  PrivateSubnetB                      |  subnet-02ffd0ee5bd449a41         |
+|  PrivateSubnetBRouteTableAssociation |  rtbassoc-03e6cbec16e8ad0e5       |
+|  PublicDefaultRoute                  |  rtb-0c79740d42adc5c28|0.0.0.0/0  |
+|  PublicRouteTable                    |  rtb-0c79740d42adc5c28            |
+|  PublicSubnetA                       |  subnet-04bd1a4e3dc286ba7         |
+|  PublicSubnetARouteTableAssociation  |  rtbassoc-0133365791fb8a2af       |
+|  PublicSubnetB                       |  subnet-0720860c43b3aa239         |
+|  PublicSubnetBRouteTableAssociation  |  rtbassoc-031e17cfb58fa5133       |
+|  S3GatewayEndpoint                   |  vpce-09ec667049afaf309           |
+|  Vpc                                 |  vpc-067105188035b3bbe            |
++--------------------------------------+-----------------------------------+
+m1 $ aws ec2 describe-subnets --filters Name=vpc-id,Values=$VPC_ID \
+>   --query "sort_by(Subnets,&CidrBlock)[].[Tags[?Key=='Name']|[0].Value,CidrBlock,AvailabilityZone,MapPublicIpOnLaunch]" \
+>   --output table
+
+----------------------------------------------------------------
+|                        DescribeSubnets                       |
++---------------------+-----------------+-------------+--------+
+|  capstone-public-a  |  10.20.0.0/24   |  us-east-1a |  True  |
+|  capstone-public-b  |  10.20.1.0/24   |  us-east-1b |  True  |
+|  capstone-private-a |  10.20.10.0/24  |  us-east-1a |  False |
+|  capstone-private-b |  10.20.11.0/24  |  us-east-1b |  False |
++---------------------+-----------------+-------------+--------+
+m1 $ 
+m1 $ for RT in capstone-rt-public capstone-rt-private; do
+>   echo "=== $RT"
+>   aws ec2 describe-route-tables --filters Name=vpc-id,Values=$VPC_ID Name=tag:Name,Values=$RT \
+>     --query "RouteTables[0].Routes[].[DestinationCidrBlock||DestinationPrefixListId,GatewayId,State]" --output table
+>   aws ec2 describe-route-tables --filters Name=vpc-id,Values=$VPC_ID Name=tag:Name,Values=$RT \
+>     --query "RouteTables[0].Associations[].SubnetId" --output text
+> done
+=== capstone-rt-public
+-----------------------------------------------------
+|                DescribeRouteTables                |
++---------------+-------------------------+---------+
+|  10.20.0.0/16 |  local                  |  active |
+|  0.0.0.0/0    |  igw-028634fe713d20c75  |  active |
++---------------+-------------------------+---------+
+subnet-04bd1a4e3dc286ba7        subnet-0720860c43b3aa239
+=== capstone-rt-private
+------------------------------------------------------
+|                 DescribeRouteTables                |
++---------------+--------------------------+---------+
+|  10.20.0.0/16 |  local                   |  active |
+|  pl-63a5400a  |  vpce-09ec667049afaf309  |  active |
++---------------+--------------------------+---------+
+subnet-02aa6db6b03fbfdb2        subnet-02ffd0ee5bd449a41
+m1 $ 
+m1 $ aws ec2 describe-vpc-endpoints --filters Name=vpc-id,Values=$VPC_ID \
+>   --query "VpcEndpoints[].[ServiceName,VpcEndpointType,State]" --output table
+--------------------------------------------------------
+|                 DescribeVpcEndpoints                 |
++-----------------------------+----------+-------------+
+|  com.amazonaws.us-east-1.s3 |  Gateway |  available  |
++-----------------------------+----------+-------------+
+m1 $ 
+m1 $ aws ec2 describe-internet-gateways --filters Name=attachment.vpc-id,Values=$VPC_ID \
+>   --query "InternetGateways[].[InternetGatewayId,Attachments[0].State]" --output table
+----------------------------------------
+|       DescribeInternetGateways       |
++------------------------+-------------+
+|  igw-028634fe713d20c75 |  available  |
++------------------------+-------------+
+m1 $ aws ec2 describe-instances --filters Name=instance-state-name,Values=pending,running \
+>   --query "Reservations[].Instances[].[InstanceId,Tags[?Key=='Name']|[0].Value,InstanceType]" --output table
+m1 $ aws ec2 describe-nat-gateways --filter Name=state,Values=available --query "NatGateways[].NatGatewayId"
+
+[]
+m1 $ aws elbv2 describe-load-balancers --query "LoadBalancers[].LoadBalancerName"
+[]
+m1 $ 

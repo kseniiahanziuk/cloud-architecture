@@ -1,0 +1,106 @@
+m1 $ aws cloudformation create-change-set --stack-name capstone-network --change-set-name add-tag \
+>   --template-body file://iac/network.yaml
+{
+    "Id": "arn:aws:cloudformation:us-east-1:547147991686:changeSet/add-tag/9251a75c-16dc-4877-a4f5-6bebdd69e6cc",
+    "StackId": "arn:aws:cloudformation:us-east-1:547147991686:stack/capstone-network/8c7ef3c0-d531-11f1-ad3b-0e49357f6d55"
+}
+m1 $ aws cloudformation wait change-set-create-complete --stack-name capstone-network --change-set-name add-tag
+m1 $ aws cloudformation describe-change-set --stack-name capstone-network --change-set-name add-tag \
+>   --query "Changes[].ResourceChange.[Action,LogicalResourceId,Replacement]" --output table
+--------------------------------------
+|          DescribeChangeSet         |
++--------+-----------------+---------+
+|  Modify|  PublicSubnetA  |  False  |
++--------+-----------------+---------+
+m1 $ aws cloudformation execute-change-set --stack-name capstone-network --change-set-name add-tag
+m1 $ aws cloudformation wait stack-update-complete --stack-name capstone-network && echo updated
+updated
+m1 $ aws cloudformation describe-change-set --stack-name capstone-network --change-set-name add-tag \
+>   --query "Changes[].ResourceChange.{Resource:LogicalResourceId,Action:Action,Replacement:Replacement,Changed:Details[].Target.Name}"
+
+aws: [ERROR]: An error occurred (ChangeSetNotFound) when calling the DescribeChangeSet operation: ChangeSet [add-tag] does not exist
+m1 $ grep -n "milestone" ~/m1/iac/network.yaml
+57:        - { Key: milestone, Value: m1 }
+m1 $ aws ec2 describe-subnets --filters Name=tag:Name,Values=capstone-public-a \
+>   --query "Subnets[0].Tags" --output table
+------------------------------------------------------------------------------------------------------------------------------------------------
+|                                                                DescribeSubnets                                                               |
++-------------------------------+--------------------------------------------------------------------------------------------------------------+
+|              Key              |                                                    Value                                                     |
++-------------------------------+--------------------------------------------------------------------------------------------------------------+
+|  Name                         |  capstone-public-a                                                                                           |
+|  milestone                    |  m1                                                                                                          |
+|  aws:cloudformation:stack-name|  capstone-network                                                                                            |
+|  tier                         |  public                                                                                                      |
+|  aws:cloudformation:logical-id|  PublicSubnetA                                                                                               |
+|  aws:cloudformation:stack-id  |  arn:aws:cloudformation:us-east-1:547147991686:stack/capstone-network/8c7ef3c0-d531-11f1-ad3b-0e49357f6d55   |
++-------------------------------+--------------------------------------------------------------------------------------------------------------+
+m1 $ aws cloudformation describe-stack-events --stack-name capstone-network --max-items 6 \
+>   --query "StackEvents[].[Timestamp,LogicalResourceId,ResourceStatus]" --output table
+-------------------------------------------------------------------------------------------------
+|                                      DescribeStackEvents                                      |
++-----------------------------------+-------------------+---------------------------------------+
+|  2026-10-31T14:16:10.275000+00:00 |  capstone-network |  UPDATE_COMPLETE                      |
+|  2026-10-31T14:16:09.523000+00:00 |  capstone-network |  UPDATE_COMPLETE_CLEANUP_IN_PROGRESS  |
+|  2026-10-31T14:16:07.559000+00:00 |  PublicSubnetA    |  UPDATE_COMPLETE                      |
+|  2026-10-31T14:16:05.530000+00:00 |  PublicSubnetA    |  UPDATE_IN_PROGRESS                   |
+|  2026-10-31T14:16:02.987000+00:00 |  capstone-network |  UPDATE_IN_PROGRESS                   |
+|  2026-10-31T13:48:08.706000+00:00 |  capstone-network |  CREATE_COMPLETE                      |
++-----------------------------------+-------------------+---------------------------------------+
+m1 $ aws cloudformation create-change-set --stack-name capstone-network --change-set-name change-cidr \
+>   --use-previous-template \
+>   --parameters ParameterKey=PrivateSubnetBCidr,ParameterValue=10.20.12.0/24 \
+>                ParameterKey=VpcCidr,UsePreviousValue=true \
+>                ParameterKey=PublicSubnetACidr,UsePreviousValue=true \
+>                ParameterKey=PublicSubnetBCidr,UsePreviousValue=true \
+>                ParameterKey=PrivateSubnetACidr,UsePreviousValue=true
+
+{
+    "Id": "arn:aws:cloudformation:us-east-1:547147991686:changeSet/change-cidr/44a787d8-80da-4c7d-8ae5-ed1461f3bbb2",
+    "StackId": "arn:aws:cloudformation:us-east-1:547147991686:stack/capstone-network/8c7ef3c0-d531-11f1-ad3b-0e49357f6d55"
+}
+m1 $ aws cloudformation wait change-set-create-complete --stack-name capstone-network --change-set-name change-cidr
+m1 $ aws cloudformation describe-change-set --stack-name capstone-network --change-set-name change-cidr \
+>   --query "Changes[].ResourceChange.[Action,LogicalResourceId,Replacement]" --output table
+-----------------------------------------------------------
+|                    DescribeChangeSet                    |
++--------+---------------------------------------+--------+
+|  Modify|  PrivateSubnetBRouteTableAssociation  |  True  |
+|  Modify|  PrivateSubnetB                       |  True  |
++--------+---------------------------------------+--------+
+m1 $ aws cloudformation delete-change-set --stack-name capstone-network --change-set-name change-cidr
+m1 $ aws ec2 create-tags --resources $VPC_ID --tags Key=manual,Value=true
+
+m1 $ 
+m1 $ DRIFT_ID=$(aws cloudformation detect-stack-drift --stack-name capstone-network --query StackDriftDetectionId --output text)
+m1 $ sleep 20
+m1 $ aws cloudformation describe-stack-drift-detection-status --stack-drift-detection-id $DRIFT_ID \
+>   --query "[DetectionStatus,StackDriftStatus,DriftedStackResourceCount]" --output table
+-----------------------------------
+|DescribeStackDriftDetectionStatus|
++---------------------------------+
+|  DETECTION_COMPLETE             |
+|  DRIFTED                        |
+|  1                              |
++---------------------------------+
+m1 $ 
+m1 $ aws cloudformation describe-stack-resource-drifts --stack-name capstone-network \
+>   --stack-resource-drift-status-filters MODIFIED \
+>   --query "StackResourceDrifts[].[LogicalResourceId,StackResourceDriftStatus,PropertyDifferences[].[PropertyPath,DifferenceType]]"
+[
+    [
+        "Vpc",
+        "MODIFIED",
+        [
+            [
+                "/Tags/0",
+                "ADD"
+            ]
+        ]
+    ]
+]
+m1 $ aws ec2 delete-tags --resources $VPC_ID --tags Key=manual
+m1 $ DRIFT_ID=$(aws cloudformation detect-stack-drift --stack-name capstone-network --query StackDriftDetectionId --output text)
+m1 $ sleep 20
+m1 $ aws cloudformation describe-stack-drift-detection-status --stack-drift-detection-id $DRIFT_ID \
+>   --query "[DetectionStatus,StackDriftStatus]" --output table

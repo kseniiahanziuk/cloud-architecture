@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Capstone M1: customer-managed view-only policy and a role that carries it and can be
+  assumed by another principal. Expected to FAIL in the Learner Lab (IAM writes refused);
+  the failure is the evidence. See openspec/changes/setup-m1-infrastructure/specs/sandbox-iam.
+
+Parameters:
+  TrustedPrincipalArn:
+    Type: String
+    Description: ARN of the principal allowed to assume the role (e.g. arn:aws:iam::<account>:root)
+
+Resources:
+  ViewerPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: capstone-viewer
+      Description: View resource metadata only. No writes, no reads of stored data.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowViewMetadata
+            Effect: Allow
+            Action:
+              - "ec2:Describe*"
+              - "elasticloadbalancing:Describe*"
+              - "autoscaling:Describe*"
+              - "cloudformation:Describe*"
+              - "cloudformation:List*"
+              - "cloudformation:GetTemplateSummary"
+              - "s3:ListAllMyBuckets"
+              - "s3:GetBucketLocation"
+              - "s3:GetBucketTagging"
+              - "dynamodb:DescribeTable"
+              - "dynamodb:ListTables"
+              - "cloudwatch:Describe*"
+              - "cloudwatch:GetMetricData"
+              - "cloudwatch:ListMetrics"
+              - "logs:DescribeLogGroups"
+              - "iam:GetRole"
+              - "iam:ListRoles"
+              - "iam:ListAttachedRolePolicies"
+            Resource: "*"
+          # Explicit Deny wins over any Allow attached later (e.g. AWS ReadOnlyAccess), so the
+          # common data-read actions of S3, DynamoDB, Secrets Manager, SSM Parameter Store and
+          # CloudWatch Logs stay denied even if the role is given broader policies.
+          # Not a complete list of every read path (see ai_critique.md, R8).
+          - Sid: DenyDataReads
+            Effect: Deny
+            Action:
+              - "s3:GetObject*"
+              - "dynamodb:GetItem"
+              - "dynamodb:BatchGetItem"
+              - "dynamodb:Query"
+              - "dynamodb:Scan"
+              - "secretsmanager:GetSecretValue"
+              - "ssm:GetParameter*"
+              - "logs:GetLogEvents"
+              - "logs:FilterLogEvents"
+            Resource: "*"
+
+  ViewerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: capstone-viewer-role
+      Description: Assumable view-only role for the capstone account
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Ref TrustedPrincipalArn
+            Action: sts:AssumeRole
+            Condition:
+              Bool:
+                aws:MultiFactorAuthPresent: "true"
+      ManagedPolicyArns:
+        - !Ref ViewerPolicy
+
+Outputs:
+  ViewerRoleArn:
+    Value: !GetAtt ViewerRole.Arn
+  ViewerPolicyArn:
+    Value: !Ref ViewerPolicy

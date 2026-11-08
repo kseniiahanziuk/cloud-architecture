@@ -1,0 +1,138 @@
+m1 $ aws service-quotas list-service-quotas --service-code ec2 \
+>   --query "Quotas[?contains(QuotaName,'On-Demand Standard') || contains(QuotaName,'Elastic IP')].[QuotaName,QuotaCode,Value]" --output table
+
+---------------------------------------------------------------------------------------------
+|                                     ListServiceQuotas                                     |
++-------------------------------------------------------------------+-------------+---------+
+|  Running On-Demand Standard (A, C, D, H, I, M, R, T, Z) instances |  L-1216C47A |  256.0  |
+|  EC2-VPC Elastic IPs                                              |  L-0263D0A3 |  5.0    |
++-------------------------------------------------------------------+-------------+---------+
+m1 $ 
+m1 $ aws service-quotas list-service-quotas --service-code vpc \
+>   --query "Quotas[?contains(QuotaName,'VPCs per') || contains(QuotaName,'Subnets per') || contains(QuotaName,'Internet gateways') || contains(QuotaName,'Gateway VPC endpoints') || contains(QuotaName,'rules per security group')].[QuotaName,QuotaCode,Value]" --output table
+-------------------------------------------------------------------------
+|                           ListServiceQuotas                           |
++-----------------------------------------------+-------------+---------+
+|  Gateway VPC endpoints per Region             |  L-1B52E74A |  20.0   |
+|  Inbound or outbound rules per security group |  L-0EA8095F |  60.0   |
+|  Internet gateways per Region                 |  L-A4707A72 |  5.0    |
+|  Subnets per VPC                              |  L-407747CB |  200.0  |
+|  VPCs per Region                              |  L-F678F1CE |  5.0    |
++-----------------------------------------------+-------------+---------+
+m1 $ 
+m1 $ aws service-quotas list-service-quotas --service-code ebs \
+>   --query "Quotas[?contains(QuotaName,'gp3')].[QuotaName,QuotaCode,Value]" --output table
+------------------------------------------------------------------------------------------------
+|                                       ListServiceQuotas                                      |
++-----------------------------------------------------------------------+-------------+--------+
+|  Storage modifications for General Purpose SSD (gp3) volumes, in TiB  |  L-59C8FC87 |  500.0 |
+|  Storage for General Purpose SSD (gp3) volumes, in TiB                |  L-7A658B76 |  50.0  |
++-----------------------------------------------------------------------+-------------+--------+
+m1 $ 
+m1 $ aws service-quotas list-service-quotas --service-code cloudformation \
+>   --query "Quotas[?QuotaName=='Stack count' || contains(QuotaName,'Stacks')].[QuotaName,QuotaCode,Value]" --output table
+--------------------------------------------------------------------------------------------
+|                                     ListServiceQuotas                                    |
++-----------------------------------------------------------------+-------------+----------+
+|  Stacks                                                         |  L-0485CB21 |  2000.0  |
+|  Stacks imported using inline stack ids per stack set operation |  L-D2B2F0FF |  10.0    |
+|  Throttle rate limit for DescribeStacks                         |  L-D5FE38FA |  10.0    |
+|  Stacks imported using S3 object per stack set operation        |  L-600058B9 |  200.0   |
+|  Throttle rate limit for ListStacks                             |  L-87CC5A1D |  10.0    |
++-----------------------------------------------------------------+-------------+----------+
+m1 $ aws service-quotas list-aws-default-service-quotas --service-code ec2 \
+>   --query "Quotas[?contains(QuotaName,'On-Demand Standard') || contains(QuotaName,'Elastic IP')].[QuotaName,QuotaCode,Value,Adjustable]" \
+>   --output table
+
+aws: [ERROR]: An error occurred (TooManyRequestsException) when calling the ListAWSDefaultServiceQuotas operation (reached max retries: 2): The request failed because you exceeded the rate quota for this operation.
+m1 $ aws service-quotas list-aws-default-service-quotas --service-code ec2   --query "Quotas[?contains(QuotaName,'On-Demand Standard') || contains(QuotaName,'Elastic IP')].[QuotaName,QuotaCode,Value,Adjustable]"   --output table
+---------------------------------------------------------------------------------------------------
+|                                   ListAWSDefaultServiceQuotas                                   |
++-------------------------------------------------------------------+-------------+------+--------+
+|  Running On-Demand Standard (A, C, D, H, I, M, R, T, Z) instances |  L-1216C47A |  5.0 |  True  |
+|  EC2-VPC Elastic IPs                                              |  L-0263D0A3 |  5.0 |  True  |
++-------------------------------------------------------------------+-------------+------+--------+
+m1 $ aws service-quotas list-aws-default-service-quotas --service-code vpc \
+>   --query "Quotas[?contains(QuotaName,'VPCs per') || contains(QuotaName,'Subnets per') || contains(QuotaName,'Internet gateways') || contains(QuotaName,'Gateway VPC endpoints') || contains(QuotaName,'rules per security group') || contains(QuotaName,'Security groups per network interface')].[QuotaName,QuotaCode,Value,Adjustable]" \
+>   --output table
+---------------------------------------------------------------------------------
+|                          ListAWSDefaultServiceQuotas                          |
++-----------------------------------------------+-------------+--------+--------+
+|  Gateway VPC endpoints per Region             |  L-1B52E74A |  20.0  |  True  |
+|  Inbound or outbound rules per security group |  L-0EA8095F |  60.0  |  True  |
+|  Internet gateways per Region                 |  L-A4707A72 |  5.0   |  True  |
+|  Security groups per network interface        |  L-2AFB9258 |  5.0   |  True  |
+|  Subnets per VPC                              |  L-407747CB |  200.0 |  True  |
+|  VPCs per Region                              |  L-F678F1CE |  5.0   |  True  |
++-----------------------------------------------+-------------+--------+--------+
+m1 $ 
+m1 $ aws service-quotas list-aws-default-service-quotas --service-code ebs \
+>   --query "Quotas[?contains(QuotaName,'gp3')].[QuotaName,QuotaCode,Value,Adjustable]" \
+>   --output table
+---------------------------------------------------------------------------------------------------------
+|                                      ListAWSDefaultServiceQuotas                                      |
++----------------------------------------------------------------------+-------------+--------+---------+
+|  Storage modifications for General Purpose SSD (gp3) volumes, in TiB |  L-59C8FC87 |  500.0 |  True   |
+|  Storage for General Purpose SSD (gp3) volumes, in TiB               |  L-7A658B76 |  50.0  |  True   |
+|  Concurrent snapshots per General Purpose SSD (gp3) volume           |  L-D8F37C68 |  5.0   |  False  |
++----------------------------------------------------------------------+-------------+--------+---------+
+m1 $ aws service-quotas list-aws-default-service-quotas --service-code cloudformation \
+>   --query "Quotas[?contains(QuotaName,'Stack') || contains(QuotaName,'Output')].[QuotaName,QuotaCode,Value,Adjustable]" \
+>   --output table
+-------------------------------------------------------------------------------------------------------
+|                                     ListAWSDefaultServiceQuotas                                     |
++-----------------------------------------------------------------+-------------+-----------+---------+
+|  Throttle rate limit for DeleteStackInstances                   |  L-28B8E003 |  2.0      |  False  |
+|  Throttle rate limit for ListStackInstances                     |  L-86064319 |  2.0      |  False  |
+|  Stacks                                                         |  L-0485CB21 |  2000.0   |  True   |
+|  Throttle rate limit for ListStackResources                     |  L-2C86E8BE |  10.0     |  False  |
+|  Throttle rate limit for UpdateStackSet                         |  L-E141E579 |  2.0      |  False  |
+|  Throttle rate limit for RollbackStack                          |  L-940CC882 |  2.0      |  False  |
+|  Throttle rate limit for ListStackInstanceResourceDrifts        |  L-8AC284BF |  2.0      |  False  |
+|  Template Outputs                                               |  L-87D14FB7 |  200.0    |  False  |
+|  Throttle rate limit for GetStackPolicy                         |  L-6AD11AD7 |  2.0      |  False  |
+|  Stacks imported using inline stack ids per stack set operation |  L-D2B2F0FF |  10.0     |  False  |
+|  Throttle rate limit for ListStackSetOperations                 |  L-330C21EA |  2.0      |  False  |
+|  Throttle rate limit for DescribeStackResources                 |  L-B8580123 |  10.0     |  False  |
+|  Throttle rate limit for DescribeStackSet                       |  L-476C2455 |  2.0      |  False  |
+|  Throttle rate limit for DescribeStackResourceDrifts            |  L-A2C10225 |  2.0      |  False  |
+|  Template Output Name Length                                    |  L-38FD7965 |  255.0    |  False  |
+|  Throttle rate limit for DescribeStackDriftDetectionStatus      |  L-6C32EB43 |  2.0      |  False  |
+|  Throttle rate limit for UpdateStackInstances                   |  L-40DA9BBE |  2.0      |  False  |
+|  Throttle rate limit for ListStackSetAutoDeploymentTargets      |  L-85EB5DEC |  2.0      |  False  |
+|  Throttle rate limit for CancelUpdateStack                      |  L-AD7355DC |  2.0      |  False  |
+|  Throttle rate limit for CreateStackSet                         |  L-F0B38CF3 |  2.0      |  False  |
+|  Stack sets per administrator account                           |  L-EC62D81A |  1000.0   |  True   |
+|  Throttle rate limit for SetStackPolicy                         |  L-9C5C273A |  2.0      |  False  |
+|  Throttle rate limit for DescribeStackEvents                    |  L-F4BB1228 |  10.0     |  False  |
+|  Throttle rate limit for StopStackSetOperation                  |  L-98DE792C |  2.0      |  False  |
+|  Throttle rate limit for DetectStackSetDrift                    |  L-81A7E618 |  2.0      |  False  |
+|  Throttle rate limit for DescribeStackInstance                  |  L-F9FF79DB |  2.0      |  False  |
+|  Throttle rate limit for DescribeStackSetOperation              |  L-6286B93B |  2.0      |  False  |
+|  Throttle rate limit for DetectStackDrift                       |  L-24CF89C9 |  2.0      |  False  |
+|  Throttle rate limit for CreateStack                            |  L-BDAD37B8 |  2.0      |  False  |
+|  Throttle rate limit for DeleteStackSet                         |  L-56D7F024 |  2.0      |  False  |
+|  Throttle rate limit for DescribeStacks                         |  L-D5FE38FA |  10.0     |  False  |
+|  Stacks imported using S3 object per stack set operation        |  L-600058B9 |  200.0    |  False  |
+|  Throttle rate limit for CreateStackInstances                   |  L-CD7C16FE |  2.0      |  False  |
+|  Throttle rate limit for ListStackSets                          |  L-9013C9F2 |  2.0      |  False  |
+|  Stack instance operations per administrator account            |  L-6A4B2F69 |  10000.0  |  True   |
+|  Throttle rate limit for DeleteStack                            |  L-AF237941 |  2.0      |  False  |
+|  Throttle rate limit for DescribeStackResource                  |  L-5E5E4FDB |  20.0     |  False  |
+|  Throttle rate limit for DetectStackResourceDrift               |  L-507712A5 |  3.0      |  False  |
+|  Throttle rate limit for UpdateStack                            |  L-87E26E99 |  2.0      |  False  |
+|  Stack instances per stack set                                  |  L-C8225BA5 |  100000.0 |  True   |
+|  Throttle rate limit for ListStacks                             |  L-87CC5A1D |  10.0     |  False  |
+|  Throttle rate limit for ListStackSetOperationResults           |  L-8497B9EB |  2.0      |  False  |
++-----------------------------------------------------------------+-------------+-----------+---------+
+
+m1 $ aws service-quotas list-aws-default-service-quotas --service-code s3 \
+>   --query "Quotas[?contains(QuotaName,'buckets')].[QuotaName,QuotaCode,Value,Adjustable]" \
+>   --output table
+--------------------------------------------------------------
+|                 ListAWSDefaultServiceQuotas                |
++--------------------------+-------------+----------+--------+
+|  General purpose buckets |  L-DC2B2D3D |  10000.0 |  True  |
+|  Directory buckets       |  L-775A314D |  100.0   |  True  |
++--------------------------+-------------+----------+--------+
+m1 $ 
