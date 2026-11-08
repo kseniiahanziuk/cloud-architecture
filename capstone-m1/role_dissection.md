@@ -12,41 +12,6 @@ The later commands were run in AWS CloudShell, which uses my console session, so
 
 ---
 
-# Part 0: `runserver`, the terminal host
-
-My first commands ran in the lab's built-in terminal before I had loaded my session credentials:
-
-```bash
-aws sts get-caller-identity
-```
-
-```json
-{
-    "UserId": "AROAQQ2PL2HSJWQWQK2D7:i-0cc32c40b60004779",
-    "Account": "036136800740",
-    "Arn": "arn:aws:sts::036136800740:assumed-role/runserver/i-0cc32c40b60004779"
-}
-```
-
-The ARN says I was a session of a role called `runserver`, and the session name is an EC2 instance ID. The terminal had no credentials file, so the AWS CLI fell back to the credentials of the instance it runs on. That makes this the identity of the machine behind the terminal, not mine.
-
-The account is also different. `runserver` lives in account `036136800740`, while my console shows account `5471-4799-1686` (see Part 1). So the terminal host is not even in my lab account; it belongs to the platform that runs the lab.
-
-Every IAM read I tried from there failed in the same way, for example:
-
-```
-User: arn:aws:sts::036136800740:assumed-role/runserver/i-0cc32c40b60004779 is not authorized to perform:
-iam:GetRole on resource: role LabRole because no identity-based policy allows the iam:GetRole action
-```
-
-The same implicit deny came back for `iam:ListAttachedRolePolicies` on `voclabs` and on `LabRole`, and for `iam:ListRolePolicies` on `LabRole`. Full output: [`runserver-attempts.txt`](command_outputs/role_dissection/runserver-attempts.txt). These errors only show that the terminal host has almost no IAM permissions. They say nothing about `voclabs` or `LabRole`, and since the role is in another account it could not have read my roles anyway.
-
-One more call failed because of my own mistake rather than a permission: I passed the STS session ARN to `aws iam get-policy --policy-arn`, which expects an IAM policy ARN such as `arn:aws:iam::<account>:policy/<name>`, so the CLI answered "Invalid service in ARN".
-
-After this I loaded the session credentials from AWS Details into `~/.aws/credentials` and later switched to CloudShell. Everything below runs as `voclabs`.
-
----
-
 # Part 1: `voclabs`, my session role
 
 ## Who I am
