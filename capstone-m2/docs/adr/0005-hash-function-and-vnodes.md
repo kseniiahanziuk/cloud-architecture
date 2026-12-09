@@ -60,4 +60,4 @@ Hash speed in CPython on the machine that ran the experiment: BLAKE2b, MD5 and S
 
 ## To verify
 
-- `GET /cluster/ring` on AWS after both shards register: record the two ownership shares in the benchmark results (TODO(verify)).
+- `GET /cluster/ring` on AWS after both shards register: record the two ownership shares in the benchmark results. Verified 2026-12-09: shares 0.4927 / 0.5073 (`command_outputs/demo.txt`); after loading 100 000 records the shards held 49 091 / 50 909 (`bench/results.md`).

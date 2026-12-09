@@ -58,4 +58,4 @@ Coordinator to shard: an internal RPC-style API, `POST /internal/{op}` with a JS
 
 ## To verify
 
-- Python `ThreadingHTTPServer` keeps connections alive under YCSB with 8 threads (no `Connection: close` in responses; checked in the integration tests, TODO(verify) on AWS by the absence of connection errors in the YCSB log).
+- Python `ThreadingHTTPServer` keeps connections alive under YCSB with 8 threads (no `Connection: close` in responses; checked in the integration tests). Verified on AWS 2026-12-09: the 8-thread baseline completed 400 000 operations, all `OK`, with no connection errors in the YCSB logs (`bench/raw/20261209T222758Z-workloada-r100000-o200000-t8/`).

@@ -53,8 +53,8 @@
 
 - [x] 7.1 YCSB binding (`bench/ycsb-binding`), built and run against a local coordinator in CI
 - [x] 7.2 `bench/workloada` and `bench/run_ycsb.sh`
-- [ ] 7.3 Run on AWS from the bench host; keep `bench/raw/<run>/`
-- [ ] 7.4 Fill in `bench/results.md` (baseline for M3 and M5)
+- [x] 7.3 Run on AWS from the bench host; keep `bench/raw/<run>/`
+- [x] 7.4 Fill in `bench/results.md` (baseline for M3 and M5)
 
 ## 8. Deliverables
 

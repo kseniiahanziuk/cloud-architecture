@@ -1,0 +1,187 @@
+== stacks
+-------------------------------------------
+|             DescribeStacks              |
++---------------------+-------------------+
+|  capstone-app       |  CREATE_COMPLETE  |
+|  capstone-artifacts |  CREATE_COMPLETE  |
+|  capstone-network   |  CREATE_COMPLETE  |
++---------------------+-------------------+
+== capstone-app outputs
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+|                                                                                  DescribeStacks                                                                                  |
++---------------------------------------------------------------------+------------------------+-----------------------------------------------------------------------------------+
+|                             Description                             |       OutputKey        |                                    OutputValue                                    |
++---------------------------------------------------------------------+------------------------+-----------------------------------------------------------------------------------+
+|                                                                     |  AppVersion            |  m2-v1                                                                            |
+|  Reachable only from inside the VPC (bench host)                    |  CoordinatorUrl        |  http://10.20.10.51:8080                                                          |
+|                                                                     |  ShardBInstanceId      |  i-01f2d07524651e0a4                                                              |
+|                                                                     |  NodeInstanceIds       |  i-02b2e62cbe96b2592,i-0b7057dfa3168c56a,i-01f2d07524651e0a4,i-008db19e054ff3597  |
+|  Names used for status/<name>.json, in the order of NodeInstanceIds |  NodeNames             |  coordinator,shard-a,shard-b,bench                                                |
+|                                                                     |  CoordinatorInstanceId |  i-02b2e62cbe96b2592                                                              |
+|                                                                     |  ShardAInstanceId      |  i-0b7057dfa3168c56a                                                              |
+|                                                                     |  BenchInstanceId       |  i-008db19e054ff3597                                                              |
++---------------------------------------------------------------------+------------------------+-----------------------------------------------------------------------------------+
+== instances
+------------------------------------------------------------------------------------------------------------
+|                                             DescribeInstances                                            |
++----------------------+----------------------+-----------+-------------+----------------+-----------------+
+|  capstone-shard-b    |  i-01f2d07524651e0a4 |  t3.micro |  us-east-1b |  10.20.11.200  |  None           |
+|  capstone-coordinator|  i-02b2e62cbe96b2592 |  t3.micro |  us-east-1a |  10.20.10.51   |  None           |
+|  capstone-shard-a    |  i-0b7057dfa3168c56a |  t3.micro |  us-east-1a |  10.20.10.209  |  None           |
+|  capstone-bench      |  i-008db19e054ff3597 |  t3.small |  us-east-1a |  10.20.0.103   |  3.226.239.139  |
++----------------------+----------------------+-----------+-------------+----------------+-----------------+
+== security groups (inbound)
+[
+    {
+        "name": "capstone-sg-shard",
+        "id": "sg-018a519f69ce441ed",
+        "inbound": [
+            {
+                "port": 8081,
+                "from": [
+                    "sg-01d20e02c8c867b9d"
+                ]
+            }
+        ]
+    },
+    {
+        "name": "capstone-sg-coordinator",
+        "id": "sg-01d20e02c8c867b9d",
+        "inbound": [
+            {
+                "port": 8080,
+                "from": [
+                    "sg-08b8abba1395ad0e4",
+                    "sg-018a519f69ce441ed"
+                ]
+            }
+        ]
+    },
+    {
+        "name": "capstone-sg-bench",
+        "id": "sg-08b8abba1395ad0e4",
+        "inbound": []
+    }
+]
+== status/coordinator.json
+{
+ "node": "coordinator",
+ "role": "coordinator",
+ "version": "m2-v1",
+ "instance_id": "i-02b2e62cbe96b2592",
+ "private_ip": "10.20.10.51",
+ "reported_at": 1796850704,
+ "python_version": "3.9.25",
+ "java": null,
+ "healthy": true,
+ "health": {
+  "status": "ok",
+  "role": "coordinator",
+  "mode": "sharded",
+  "version": "m2-v1",
+  "python_version": "3.9.25",
+  "uptime_seconds": 329.3,
+  "tables": 0,
+  "ring_version": 2,
+  "shards": [
+   {
+    "shard_id": "shard-a",
+    "url": "http://10.20.10.209:8081",
+    "state": "up",
+    "registered_at": 1796850391.937947,
+    "last_seen": 1796850701.2598033,
+    "seconds_since_heartbeat": 3.6,
+    "tables": {}
+   },
+   {
+    "shard_id": "shard-b",
+    "url": "http://10.20.11.200:8081",
+    "state": "up",
+    "registered_at": 1796850391.9256034,
+    "last_seen": 1796850701.4264965,
+    "seconds_since_heartbeat": 3.4,
+    "tables": {}
+   }
+  ]
+ }
+}
+== status/shard-a.json
+{
+ "node": "shard-a",
+ "role": "shard",
+ "version": "m2-v1",
+ "instance_id": "i-0b7057dfa3168c56a",
+ "private_ip": "10.20.10.209",
+ "reported_at": 1796850686,
+ "python_version": "3.9.25",
+ "java": null,
+ "healthy": true,
+ "health": {
+  "status": "ok",
+  "role": "shard",
+  "shard_id": "shard-a",
+  "version": "m2-v1",
+  "python_version": "3.9.25",
+  "uptime_seconds": 295.5,
+  "registered": true,
+  "coordinator_url": "http://10.20.10.51:8080",
+  "advertise_url": "http://10.20.10.209:8081",
+  "last_heartbeat": 1796850686.253663,
+  "tables": {},
+  "items": 0
+ }
+}
+== status/shard-b.json
+{
+ "node": "shard-b",
+ "role": "shard",
+ "version": "m2-v1",
+ "instance_id": "i-01f2d07524651e0a4",
+ "private_ip": "10.20.11.200",
+ "reported_at": 1796850689,
+ "python_version": "3.9.25",
+ "java": null,
+ "healthy": true,
+ "health": {
+  "status": "ok",
+  "role": "shard",
+  "shard_id": "shard-b",
+  "version": "m2-v1",
+  "python_version": "3.9.25",
+  "uptime_seconds": 298.6,
+  "registered": true,
+  "coordinator_url": "http://10.20.10.51:8080",
+  "advertise_url": "http://10.20.11.200:8081",
+  "last_heartbeat": 1796850686.4195523,
+  "tables": {},
+  "items": 0
+ }
+}
+== status/bench.json
+{
+ "node": "bench",
+ "role": "bench",
+ "version": "m2-v1",
+ "instance_id": "i-008db19e054ff3597",
+ "private_ip": "10.20.0.103",
+ "reported_at": 1796850719,
+ "python_version": "3.9.25",
+ "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS",
+ "healthy": true,
+ "health": null
+}
+== shard-b log (last 30 lines)
+2026-12-09T21:06:28+0000 ip-10-20-11-200.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-09T21:06:29+0000 ip-10-20-11-200.ec2.internal bootstrap.sh[2032]: kvstore-bootstrap: role=shard version=m2-v1 instance=i-01f2d07524651e0a4 ip=10.20.11.200
+2026-12-09T21:06:30+0000 ip-10-20-11-200.ec2.internal bootstrap.sh[2053]: kvstore-bootstrap: downloaded release m2-v1 sha256 dcddbbb467fb967d
+2026-12-09T21:06:30+0000 ip-10-20-11-200.ec2.internal useradd[2069]: new group: name=kvstore, GID=993
+2026-12-09T21:06:30+0000 ip-10-20-11-200.ec2.internal useradd[2069]: new user: name=kvstore, UID=993, GID=993, home=/home/kvstore, shell=/sbin/nologin, from=none
+2026-12-09T21:06:30+0000 ip-10-20-11-200.ec2.internal systemctl[2104]: Created symlink /etc/systemd/system/multi-user.target.wants/kvstore-node.service → /etc/systemd/system/kvstore-node.service.
+2026-12-09T21:06:30+0000 ip-10-20-11-200.ec2.internal bootstrap.sh[2131]: kvstore-install: started shard-b, release m2-v1
+2026-12-09T21:06:30+0000 ip-10-20-11-200.ec2.internal systemctl[2132]: Created symlink /etc/systemd/system/timers.target.wants/kvstore-status.timer → /etc/systemd/system/kvstore-status.timer.
+2026-12-09T21:06:31+0000 ip-10-20-11-200.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-09T21:06:31+0000 ip-10-20-11-200.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-09T21:06:31+0000 ip-10-20-11-200.ec2.internal systemd[1]: Started kvstore-node.service - kvstore shard.
+2026-12-09T21:06:31+0000 ip-10-20-11-200.ec2.internal python3[2158]: 2026-12-09 21:06:31,212 INFO kvstore shard shard-b version m2-v1 port=8081 advertise=http://10.20.11.200:8081 coordinator=http://10.20.10.51:8080
+2026-12-09T21:06:31+0000 ip-10-20-11-200.ec2.internal python3[2158]: 2026-12-09 21:06:31,223 INFO kvstore.shard registered with http://10.20.10.51:8080 as shard-b (ring version 1)
+2026-12-09T21:06:31+0000 ip-10-20-11-200.ec2.internal python3[2158]: 2026-12-09 21:06:31,223 INFO kvstore.shard heartbeats to http://10.20.10.51:8080 succeed

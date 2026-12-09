@@ -61,5 +61,5 @@ It cannot call the nodes. Options: read the console output (`ec2 get-console-out
 
 ## To verify
 
-- `InstanceMetadataTags` works with `LabInstanceProfile` instances (TODO(verify): `curl` of `/latest/meta-data/tags/instance/KvRole` from the benchmark host).
-- `ec2:RebootInstances` and `ec2:StartInstances` are allowed for the session role (TODO(verify): first pipeline run).
+- `InstanceMetadataTags` works with `LabInstanceProfile` instances. Verified 2026-12-09: `curl` of `/latest/meta-data/tags/instance/KvRole` on the benchmark host returns `bench` (`command_outputs/demo.txt`).
+- `ec2:RebootInstances` and `ec2:StartInstances` are allowed for the session role. Verified 2026-12-09 with `deploy.sh` run from CloudShell as `voclabs`: the update to `m2-v2` and the rollback rebooted all four nodes (`command_outputs/deploy-m2-v2.txt`, `deploy-rollback-m2-v1.txt`); stop and start of shard-b worked from the console. A run from GitHub Actions has not been made.

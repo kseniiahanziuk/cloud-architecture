@@ -6,7 +6,7 @@ The coordinator and the shards run in the private subnets of `capstone-network`.
 
 So a private node can reach S3 and nothing else on the internet. It cannot reach PyPI, Docker Hub, GitHub, or AWS APIs other than S3 (Systems Manager, CloudWatch and ECR need interface endpoints, about $7 a month each per AZ, TODO(verify) current price).
 
-The application code is Python (`openspec/config.yaml`). The Amazon Linux 2023 AMI ships `python3` (3.9 on the images I know of; TODO(verify) on the node, the version is in `/health`) and AWS CLI v2. Its package repositories are hosted in S3, so `dnf` would also work through the gateway endpoint, but PyPI does not.
+The application code is Python (`openspec/config.yaml`). The Amazon Linux 2023 AMI ships `python3` (3.9.25 on `ami-03131b864b200af53`, the AL2023 image the stack resolved on 2026-12-09; reported by `/health` on every node) and AWS CLI v2. Its package repositories are hosted in S3, so `dnf` would also work through the gateway endpoint, but PyPI does not.
 
 ## Options considered
 
@@ -46,5 +46,5 @@ The application code is Python (`openspec/config.yaml`). The Amazon Linux 2023 A
 
 ## To verify
 
-- Python version on the AL2023 AMI resolved by the stack (TODO(verify): `python_version` in a node's status file).
-- `aws s3 cp` from a private node works through the gateway endpoint with `LabInstanceProfile` (TODO(verify): the node's status file appears in the bucket).
+- Python version on the AL2023 AMI resolved by the stack. Verified 2026-12-09: `python_version` 3.9.25 in `status/coordinator.json` (`images/S13-status-coordinator.png`).
+- `aws s3 cp` from a private node works through the gateway endpoint with `LabInstanceProfile`. Verified 2026-12-09: the three private nodes downloaded the release and uploaded their status files (`images/S03-deploy-v1-end.png`, `command_outputs/verify-m2-v1.txt`).
