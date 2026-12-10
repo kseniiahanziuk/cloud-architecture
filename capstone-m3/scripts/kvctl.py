@@ -5,6 +5,7 @@ Runs on the bench host (Session Manager) or locally. The coordinator URL comes
 from --url or $KV_COORDINATOR_URL (set on the bench host by /etc/profile.d/kvstore.sh).
 
   kvctl.py status                     replicas of every shard: role, state, versions, lag, reads
+  kvctl.py wait 2 3 --timeout 60      wait until 2 shards each have a leader and 3 replicas up
   kvctl.py fill  demo 300             create table "demo" if missing, write keys k000..k299
   kvctl.py check demo 300             read k000..k299 back; counts 200 / 404 / 503, wrong values
   kvctl.py keys-on shard-a demo 5     5 keys of table "demo" that live on shard-a
@@ -76,7 +77,7 @@ def cmd_status(api: Api, a: argparse.Namespace) -> int:
     print(f"N={qs.get('n')} W={qs.get('w')} R={qs.get('r')}  ring version {body.get('ring_version')}")
     fmt = "{:<10} {:<11} {:<9} {:<6} {:>8} {:>5} {:>8} {:>9} {:>11}  {}"
     print(fmt.format("shard", "replica", "role", "state", "last_v", "lag", "items", "reads", "log_MB", "notes"))
-    problems = 0
+    problems = 0 if body.get("shards") else 1     # no shard registered is not a healthy cluster
     for s in body.get("shards", []):
         if len(s["replicas"]) < qs.get("n", 3):
             problems += 1
@@ -103,6 +104,27 @@ def cmd_status(api: Api, a: argparse.Namespace) -> int:
     if q:
         print(f"quorum reads: hedged {q.get('hedged', 0)}, failed answers {q.get('failed', {})}")
     return 1 if problems else 0
+
+
+def cmd_wait(api: Api, a: argparse.Namespace) -> int:
+    """Wait until the coordinator lists `shards` shards, each with a leader and
+    `replicas` replicas in state up. Writes or reads before that can hit a ring
+    that does not contain every shard yet (M3 AI critique, R1)."""
+    deadline = time.time() + a.timeout
+    seen = ""
+    while True:
+        st, body, _ = api("GET", "/cluster/shards")
+        shards = body.get("shards", []) if st == 200 and isinstance(body, dict) else []
+        ready = [s for s in shards if s.get("leader")
+                 and sum(1 for r in s.get("replicas", []) if r.get("state") == "up") >= a.replicas]
+        seen = ", ".join(f"{s['shard_id']}:{len(s.get('replicas', []))}" for s in shards) or "none"
+        if len(ready) >= a.shards:
+            print(f"ready: {seen}")
+            return 0
+        if time.time() > deadline:
+            print(f"not ready after {a.timeout} s; registered replicas per shard: {seen}")
+            return 1
+        time.sleep(1)
 
 
 def cmd_fill(api: Api, a: argparse.Namespace) -> int:
@@ -190,6 +212,10 @@ def main(argv=None) -> int:
     p.add_argument("-v", "--verbose", action="store_true")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
+    sp = sub.add_parser("wait")
+    sp.add_argument("shards", type=int)
+    sp.add_argument("replicas", type=int)
+    sp.add_argument("--timeout", type=int, default=60)
     for name in ("fill", "check"):
         sp = sub.add_parser(name)
         sp.add_argument("table")
@@ -209,7 +235,7 @@ def main(argv=None) -> int:
     sp.add_argument("value")
     a = p.parse_args(argv)
     api = Api(a.url)
-    return {"status": cmd_status, "fill": cmd_fill, "check": cmd_check, "keys-on": cmd_keys_on,
+    return {"status": cmd_status, "wait": cmd_wait, "fill": cmd_fill, "check": cmd_check, "keys-on": cmd_keys_on,
             "divergence": cmd_divergence, "write": cmd_write}[a.cmd](api, a)
 
 

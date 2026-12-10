@@ -58,11 +58,11 @@ jobs:
         run: |
           mvn --batch-mode --quiet -f bench/ycsb-binding/pom.xml package
           (KV_DATA=/tmp/kvdata bash scripts/run_local.sh > /tmp/cluster.log 2>&1 &)
-          for i in $(seq 1 30); do
-            python scripts/kvctl.py --url http://127.0.0.1:8080 status > /tmp/status.txt 2>&1 && break
-            sleep 1
-          done
-          cat /tmp/status.txt
+          # all 6 replicas must be registered before any request (M3 AI critique, R1)
+          if ! python scripts/kvctl.py --url http://127.0.0.1:8080 wait 2 3 --timeout 60; then
+            cat /tmp/cluster.log; exit 1
+          fi
+          python scripts/kvctl.py --url http://127.0.0.1:8080 status
           bash scripts/smoke_test.sh http://127.0.0.1:8080
           curl -sf -X POST http://127.0.0.1:8080/tables -H 'Content-Type: application/json' \
             -d '{"name":"usertable","partition_key":{"name":"id","type":"S"}}'
