@@ -6,7 +6,7 @@ Capstone project for the Cloud Architectures course 2026/27: a light, DynamoDB-l
 |---|---|---|---|
 | M1 | Infrastructure setup | [`capstone-m1/`](capstone-m1/) | done |
 | M2 | Sharding the load | [`capstone-m2/`](capstone-m2/) | done |
-| M3 | Replication | — | not started |
+| M3 | Replication | [`capstone-m3/`](capstone-m3/) | code, ADRs and guide done; AWS checks and benchmark to run |
 | M4 | Monitoring and failures | — | not started |
 | M5 | Preparing for production | — | not started |
 
@@ -220,3 +220,73 @@ Keep `capstone-network` for M3.
 - New: the key-value store itself (coordinator, shards, consistent hashing ring with 128 virtual nodes per shard), its API specification, two new stacks (`capstone-artifacts`, `capstone-app`) on top of the M1 network, the deploy script and the GitHub Actions pipeline, the YCSB binding and the M2 baseline.
 - The M1 network stack is unchanged. The M1 open items were resolved this way: private subnets reach S3 through the gateway endpoint and nothing else (no NAT gateway, ADR 0007); the pipeline tests on every pull request, while deployment runs `deploy.sh` with the lab session's credentials, because the lab cannot create a role for GitHub (ADR 0008); the third AZ is still not used.
 - Open for M3: data lives in shard memory and is lost on restart; the 1 500 ops/s ceiling is on the server side (the bench host stays mostly idle), but whether the coordinator or the shards saturate first has not been measured.
+
+## Milestone 3: adding durability with replication
+
+Each of the two shards is now a replica set of three nodes: a leader and two followers. The leader appends every write to a replication log on its own disk and answers after one follower has stored it too (W = 2); the coordinator reads from two replicas and returns the newest version (R = 2), with reads spread over all three. Every replica rebuilds its records from its log when it starts, so data survives restarts, deploys and the end of a lab session. Step-by-step instructions for the Learner Lab, in Ukrainian, using only the AWS console and CloudShell: [`capstone-m3/docs/m3/aws_guide_uk.md`](capstone-m3/docs/m3/aws_guide_uk.md).
+
+### What is in the folder
+
+| Path | Contents |
+|---|---|
+| `openspec/changes/setup-m3-replication/` | OpenSpec change proposal, design, tasks and specs (`shard-replication` new; `kv-api`, `shard-routing`, `app-infrastructure`, `delivery-pipeline`, `benchmarking` modified) |
+| `docs/adr/` | ADR 0009 (N = 3, W = 2, R = 2, how reads pick replicas), 0010 (replica synchronisation: leader's log, followers pull with long polling, acknowledgement by position), 0011 (log structure and ordering: JSON lines with CRC32 on each replica's disk, fsync, version = log position, tombstones), 0012 (placement and infrastructure within 9 instances) |
+| `api/openapi.yaml` | M2 API plus replica registration, `/internal/replication/*`, `/cluster/quorum`, `/cluster/shards/{id}/divergence`, `X-Kv-Version`, new error codes |
+| `app/kvstore/` | `storage.py` (versioned store), `replog.py` (the log file), `replica.py` (leader and follower), `quorum.py` (quorum reads), `merkle.py` (anti-entropy check), and the M2 modules adapted |
+| `app/tests/` | 111 unit and HTTP tests, among them every M2 API scenario against 2 shards × 3 replicas, and the failure cases from `design.md` |
+| `iac/app.yaml` | Stack `capstone-app`: coordinator, `shard-a-1` … `shard-b-3`, bench host (8 instances), replication ingress rule, `Milestone` output |
+| `iac/artifacts.yaml` | unchanged from M2 |
+| `deploy/` | `install.sh` starts a replica with its role, leader and data directory; `report-status.sh` unchanged |
+| `scripts/` | `deploy.sh` (milestone guard, YCSB jar reused from the bucket, waits for 6 replicas), `wait_for_rollout.py`, `run_local.sh` (7 processes), `smoke_test.sh`, `kvctl.py` (status, fill, check, keys-on, divergence) |
+| `bench/` | `run_ycsb.sh` (also records replica state, read spread and a divergence check), `compare.py` (M2 against M3 table), `results.md` (to fill in), the unchanged YCSB binding |
+| `docs/m3/` | `aws_guide_uk.md` (the guide), `aws_checks.md` (checks and evidence), `control_questions.md`, `ai_critique.md` (to fill in) |
+| `../.github/workflows/m3-pipeline.yml` | `test` on every push and pull request touching `capstone-m3/`; `deploy` on `main` with lab credentials. `m2-pipeline.yml` keeps its tests and no longer deploys |
+
+### How to run it locally
+
+```bash
+cd capstone-m3
+(cd app && python3 -m unittest discover -s tests)     # 111 tests, about 30 s
+KV_DATA=/tmp/kvdata ./scripts/run_local.sh &           # coordinator :8080, shard-a-1..3 :8081-8083, shard-b-1..3 :8084-8086
+./scripts/smoke_test.sh http://127.0.0.1:8080
+python3 scripts/kvctl.py fill demo 300 && python3 scripts/kvctl.py status && python3 scripts/kvctl.py divergence
+```
+
+Stop one replica process (`pkill -f "replica-id shard-a-2"`), write and read again, then start it with the command from `run_local.sh`: it receives only the entries it missed. Starting `run_local.sh` again with the same `KV_DATA` brings back all data.
+
+### How to bring it up in AWS
+
+From CloudShell, with the M1 network and the M2 artifacts stack in place and the M2 `capstone-app` stack deleted (M3 has 8 instances, M2 had 4; the lab allows 9):
+
+```bash
+mkdir -p ~/m3 && cd ~/m3 && unzip -q -o ~/m3.zip         # capstone-m1, capstone-m2, capstone-m3, uploaded via Actions → Upload file
+bash capstone-m3/scripts/deploy.sh m3-v1 2>&1 | tee ~/m3/deploy-m3-v1.txt
+```
+
+It ends with `all nodes on m3-v1` once all six replicas are registered. Every step, with what to expect and what to screenshot, is in the guide, sections 1 to 6.
+
+### How to verify it
+
+From the bench host (Session Manager): `kvctl.py status` shows six replicas with their versions, lag and reads; the guide, sections 7 and 8, stops followers and leaders from the EC2 console and shows what writes and reads do in each case. Results go to `capstone-m3/docs/m3/aws_checks.md`.
+
+| Down in one shard | Writes | Reads |
+|---|---|---|
+| nothing | work | work, spread over 3 replicas |
+| one follower | work | work |
+| both followers | `503 WRITE_NOT_CONFIRMED` after 1 s (outcome unknown) | `503 QUORUM_NOT_REACHED` |
+| the leader | `503` (no failover in M3) | work |
+
+### Benchmark
+
+`/opt/kvstore/current/bench/run_ycsb.sh 8 100000 200000` on the bench host, three times, then `bench/compare.py` against the M2 baseline (guide, section 9). Results: `capstone-m3/bench/results.md` (not measured yet).
+
+### How to tear it down
+
+`aws cloudformation delete-stack --stack-name capstone-app` (or CloudFormation → `capstone-app` → Delete). The replicas' logs are deleted with their instances. Keep `capstone-network` and `capstone-artifacts`.
+
+### What changed since the previous milestone
+
+- New: replica sets of three per shard, the replication log on every replica, leader acknowledgement after W = 2, quorum reads with R = 2, catch-up of restarted and empty followers, versions and tombstones, a Merkle-tree divergence check, `kvctl.py`, ADRs 0009 to 0012.
+- Changed: the application stack (8 instances instead of 4, replication ingress rule, new tags), `deploy.sh` and the rollout wait, the pipeline (`m3-pipeline.yml`; `m2-pipeline.yml` no longer deploys), the benchmark script. The API is the same for clients, plus `X-Kv-Version` and the new `503` codes.
+- Unchanged: the M1 network, the artifacts bucket, the ring and routing key, the runtime and boot sequence.
+- M2 open item answered: shard data no longer disappears on restart. Still open: whether the coordinator or the shards saturate first (the M3 benchmark records CPU of both); failover and conflict resolution are M4.
