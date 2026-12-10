@@ -76,7 +76,9 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # Superseded by m3-pipeline (lab-3): both deploy the stack capstone-app, and the M3 template
+    # replaced the M2 one. Kept for the record; it no longer runs.
+    if: false
     runs-on: ubuntu-24.04   # same image as test
     concurrency:
       group: learner-lab-deploy

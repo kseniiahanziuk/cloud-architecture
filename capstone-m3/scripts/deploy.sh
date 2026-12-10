@@ -34,8 +34,11 @@ deploy_stack() {  # stack template [Key=Value ...]
   if ! out=$(aws cloudformation deploy --stack-name "$stack" --template-file "$template" \
                --no-fail-on-empty-changeset ${1:+--parameter-overrides "$@"} 2>&1); then
     echo "$out"
-    aws cloudformation describe-stack-events --stack-name "$stack" --max-items 15 \
-      --query "StackEvents[?contains(ResourceStatus,'FAILED')].[LogicalResourceId,ResourceStatusReason]" \
+    # All events, newest first: with --max-items the rollback events push the
+    # original failure out of the page, and the table comes out empty.
+    echo "Failed resources (newest first):"
+    aws cloudformation describe-stack-events --stack-name "$stack" \
+      --query "StackEvents[?contains(ResourceStatus,'FAILED')] | [:10].[Timestamp,LogicalResourceId,ResourceStatus,ResourceStatusReason]" \
       --output table || true
     exit 1
   fi
