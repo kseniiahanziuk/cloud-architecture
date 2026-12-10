@@ -1,0 +1,40 @@
+{
+    "read_quorum": 2,
+    "hedge_delay_ms": 50,
+    "asked": {
+        "shard-b-2": 299,
+        "shard-b-3": 300,
+        "shard-b-1": 299,
+        "shard-a-3": 304,
+        "shard-a-1": 304,
+        "shard-a-2": 304
+    },
+    "answered": {
+        "shard-b-2": 299,
+        "shard-b-3": 300,
+        "shard-b-1": 299,
+        "shard-a-1": 304,
+        "shard-a-3": 304,
+        "shard-a-2": 304
+    },
+    "failed": {},
+    "hedged": 0,
+    "settings": {
+        "n": 3,
+        "w": 2,
+        "r": 2,
+        "r_plus_w_gt_n": true
+    },
+    "shards": {
+        "shard-a": [
+            "shard-a-1",
+            "shard-a-2",
+            "shard-a-3"
+        ],
+        "shard-b": [
+            "shard-b-3",
+            "shard-b-1",
+            "shard-b-2"
+        ]
+    }
+}

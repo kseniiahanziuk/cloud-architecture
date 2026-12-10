@@ -1,0 +1,28 @@
+Command line: -t -db capstone.ycsb.KvStoreClient -P /opt/kvstore/current/bench/workloada -p kv.url=http://10.20.10.51:8080 -p recordcount=100000 -p operationcount=200000 -threads 8 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+2026-12-09 22:29:17:117 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-09 22:29:27:117 10 sec: 14163 operations; 1416.3 current ops/sec; est completion in 2 minutes [READ: Count=7052, Max=254463, Min=1273, Avg=5403.34, 90=7603, 99=14975, 99.9=50751, 99.99=253439] [UPDATE: Count=7121, Max=169599, Min=1525, Avg=5503.16, 90=7851, 99=14343, 99.9=23599, 99.99=164607] 
+2026-12-09 22:29:37:117 20 sec: 29986 operations; 1582.3 current ops/sec; est completion in 1 minute [READ: Count=7812, Max=25039, Min=1170, Avg=4889.59, 90=7127, 99=11615, 99.9=17583, 99.99=24095] [UPDATE: Count=8005, Max=29711, Min=1357, Avg=5204.24, 90=7399, 99=11151, 99.9=16847, 99.99=24767] 
+2026-12-09 22:29:47:117 30 sec: 46153 operations; 1616.7 current ops/sec; est completion in 1 minute [READ: Count=8115, Max=22191, Min=1009, Avg=4804.45, 90=6983, 99=9999, 99.9=12391, 99.99=16447] [UPDATE: Count=8055, Max=20175, Min=1127, Avg=5082.53, 90=7247, 99=10079, 99.9=13399, 99.99=18271] 
+2026-12-09 22:29:57:117 40 sec: 61552 operations; 1539.9 current ops/sec; est completion in 1 minute [READ: Count=7649, Max=18687, Min=1030, Avg=5030.39, 90=7359, 99=10423, 99.9=12991, 99.99=18271] [UPDATE: Count=7743, Max=19647, Min=1167, Avg=5347.66, 90=7687, 99=10535, 99.9=14303, 99.99=19487] 
+2026-12-09 22:30:07:117 50 sec: 71907 operations; 1035.5 current ops/sec; est completion in 1 minute [READ: Count=5185, Max=175999, Min=1236, Avg=7357.05, 90=9727, 99=61375, 99.9=117503, 99.99=143359] [UPDATE: Count=5174, Max=156671, Min=1510, Avg=8081.74, 90=10511, 99=69439, 99.9=117503, 99.99=140159] 
+2026-12-09 22:30:17:117 60 sec: 88076 operations; 1616.9 current ops/sec; est completion in 1 minute [READ: Count=8056, Max=25903, Min=1020, Avg=4747.83, 90=6859, 99=9351, 99.9=14055, 99.99=21151] [UPDATE: Count=8109, Max=24271, Min=1227, Avg=5139.7, 90=7287, 99=10023, 99.9=12663, 99.99=18831] 
+2026-12-09 22:30:27:117 70 sec: 104166 operations; 1609 current ops/sec; est completion in 1 minute [READ: Count=8078, Max=19375, Min=975, Avg=4793.37, 90=6939, 99=10287, 99.9=15167, 99.99=17983] [UPDATE: Count=8013, Max=36703, Min=1128, Avg=5144.46, 90=7411, 99=10527, 99.9=16799, 99.99=19871] 
+2026-12-09 22:30:37:117 80 sec: 120092 operations; 1592.6 current ops/sec; est completion in 54 seconds [READ: Count=8031, Max=14879, Min=1108, Avg=4833.83, 90=7003, 99=9655, 99.9=12423, 99.99=14583] [UPDATE: Count=7896, Max=16911, Min=1021, Avg=5208.49, 90=7431, 99=10199, 99.9=13247, 99.99=15999] 
+2026-12-09 22:30:47:117 90 sec: 136056 operations; 1596.4 current ops/sec; est completion in 43 seconds [READ: Count=8037, Max=20415, Min=1155, Avg=4859.51, 90=7067, 99=10391, 99.9=14871, 99.99=19135] [UPDATE: Count=7927, Max=21663, Min=1097, Avg=5159.01, 90=7367, 99=10383, 99.9=14399, 99.99=21343] 
+2026-12-09 22:30:57:117 100 sec: 151983 operations; 1592.7 current ops/sec; est completion in 32 seconds [READ: Count=8004, Max=19039, Min=1292, Avg=4835.89, 90=7007, 99=9879, 99.9=13367, 99.99=17551] [UPDATE: Count=7923, Max=16367, Min=1519, Avg=5203.71, 90=7527, 99=10543, 99.9=13447, 99.99=16199] 
+2026-12-09 22:31:07:117 110 sec: 165572 operations; 1358.9 current ops/sec; est completion in 23 seconds [READ: Count=6839, Max=131583, Min=1217, Avg=5745.11, 90=7975, 99=29999, 99.9=80063, 99.99=122239] [UPDATE: Count=6748, Max=151423, Min=1344, Avg=6024.42, 90=8163, 99=30895, 99.9=76351, 99.99=116863] 
+2026-12-09 22:31:17:117 120 sec: 181669 operations; 1609.7 current ops/sec; est completion in 13 seconds [READ: Count=7921, Max=17551, Min=1107, Avg=4796.13, 90=6983, 99=9791, 99.9=14863, 99.99=16767] [UPDATE: Count=8176, Max=16815, Min=1122, Avg=5131.46, 90=7323, 99=10087, 99.9=14167, 99.99=16031] 
+2026-12-09 22:31:27:117 130 sec: 197624 operations; 1595.5 current ops/sec; est completion in 2 second [READ: Count=7925, Max=22079, Min=1239, Avg=4851.22, 90=6995, 99=9767, 99.9=14055, 99.99=20047] [UPDATE: Count=8033, Max=23407, Min=1177, Avg=5168.58, 90=7399, 99=10079, 99.9=13575, 99.99=17311] 
+2026-12-09 22:31:28:661 131 sec: 200000 operations; 1538.86 current ops/sec; [READ: Count=1197, Max=13079, Min=1051, Avg=4297.79, 90=6763, 99=9351, 99.9=13063, 99.99=13079] [CLEANUP: Count=8, Max=3, Min=0, Avg=0.75, 90=1, 99=3, 99.9=3, 99.99=3] [UPDATE: Count=1176, Max=12775, Min=1147, Avg=4591.58, 90=7007, 99=9447, 99.9=11215, 99.99=12775] 

@@ -1,0 +1,11 @@
+caller `arn:aws:sts::547147991686:assumed-role/voclabs/user5166191=khanziuk@kse.org.ua`
+`capstone-network`: No changes to deploy. Stack capstone-network is up to date
+`capstone-artifacts`: Successfully created/updated stack - capstone-artifacts
+rollback to an existing release
+`capstone-app`: Successfully created/updated stack - capstone-app
+rebooted i-02b2e62cbe96b2592 i-0b7057dfa3168c56a i-01f2d07524651e0a4 i-008db19e054ff3597
+22:10:36 waiting for: coordinator (runs m2-v2), shard-a (runs m2-v2), shard-b (runs m2-v2), bench (runs m2-v2)
+22:10:54 waiting for: coordinator (runs m2-v2), shard-a (runs m2-v2), shard-b (runs m2-v2), bench (runs m2-v2)
+22:11:13 waiting for: coordinator (runs m2-v2), shard-a (runs m2-v2), shard-b (runs m2-v2)
+22:11:32 all nodes on m2-v1
+coordinator (inside the VPC): `http://10.20.10.51:8080`

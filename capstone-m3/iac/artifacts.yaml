@@ -1,0 +1,40 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Capstone M2 artifacts: S3 bucket for release archives (releases/<sha>/) and
+  node status reports (status/). Separate from the app stack so it exists before
+  the first instance boots and outlives the app stack (ADR 0008).
+
+Resources:
+  ArtifactBucket:
+    Type: AWS::S3::Bucket
+    # The bucket must be emptied before the stack can be deleted:
+    #   aws s3 rm s3://capstone-artifacts-<account-id> --recursive
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub capstone-artifacts-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-old-releases
+            Status: Enabled
+            Prefix: releases/
+            ExpirationInDays: 30
+      Tags:
+        - { Key: project, Value: capstone }
+        - { Key: milestone, Value: m2 }
+
+Outputs:
+  ArtifactBucket:
+    Value: !Ref ArtifactBucket
+    Export: { Name: capstone-ArtifactBucket }

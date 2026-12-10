@@ -1,0 +1,14 @@
+ok    GET /health                                       200
+ok    POST /tables                                       201
+ok    HEAD /tables/smoke_1796914085/items/k1             404
+ok    PUT /tables/smoke_1796914085/items/k1             201
+ok    HEAD /tables/smoke_1796914085/items/k1             200
+ok    GET /tables/smoke_1796914085/items/k1             200
+ok    PUT /tables/smoke_1796914085/items/k1             409
+ok    PATCH /tables/smoke_1796914085/items/k1             200
+ok    GET /tables/smoke_1796914085/items/k1?fields=b    200
+ok    GET /cluster/route?table=smoke_1796914085&pk=k1   200
+      key k1 lives on: {"table":"smoke_1796914085","pk":"k1","position":"6725542900694994425","shard_id":"shard-b","leader":"shard-b-1","url":"http://10.20.11.102:8081","replicas":["shard-b-1","shard-b-2","shard-b-3"]}
+ok    DELETE /tables/smoke_1796914085/items/k1             204
+ok    GET /tables/smoke_1796914085/items/k1             404
+ok    DELETE /tables/smoke_1796914085                      204

@@ -1,0 +1,133 @@
+# Capstone M3 pipeline (ADR 0008; M3 changes in capstone-m3/docs/adr/0012).
+#   test   - every push and pull request: Python tests on 3.9 (as on the nodes), cfn-lint,
+#            YCSB binding build plus a short YCSB run against a local cluster of a
+#            coordinator and two shards of three replicas (scripts/run_local.sh).
+#   deploy - pushes to main and manual runs: scripts/deploy.sh (stacks, release, node restart,
+#            wait until every node reports the new version and all 6 replicas are registered).
+#            Replaces m2-pipeline's deploy job: both would deploy the same stack, capstone-app.
+# Lab credentials: repository secrets AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN,
+# copied from the Learner Lab "AWS Details" panel at the start of every session.
+name: m3-pipeline
+
+on:
+  push:
+    branches: [main]
+    paths: ["capstone-m3/**", "capstone-m1/iac/**", ".github/workflows/m3-pipeline.yml"]
+  pull_request:
+    paths: ["capstone-m3/**", "capstone-m1/iac/**", ".github/workflows/m3-pipeline.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Roll back: deploy this earlier commit SHA (its release must still be in the bucket). Empty = this commit."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04   # pinned: ubuntu-latest is 26.04 since Nov 2026 and has no Python 3.9 builds
+    defaults:
+      run:
+        working-directory: capstone-m3
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.9"   # Amazon Linux 2023 system python (ADR 0007)
+
+      - name: Dev tools (CI only; the nodes need nothing)
+        run: pip install --quiet pyyaml cfn-lint
+
+      - name: Unit and HTTP tests
+        working-directory: capstone-m3/app
+        run: python -m unittest discover -s tests -v
+
+      - name: Lint templates
+        run: cfn-lint --non-zero-exit-code error iac/artifacts.yaml iac/app.yaml ../capstone-m1/iac/network.yaml
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: corretto
+          java-version: "21"
+          cache: maven
+
+      - name: YCSB binding - build, then a short YCSB load and run against a local replicated cluster
+        run: |
+          mvn --batch-mode --quiet -f bench/ycsb-binding/pom.xml package
+          (KV_DATA=/tmp/kvdata bash scripts/run_local.sh > /tmp/cluster.log 2>&1 &)
+          # all 6 replicas must be registered before any request (M3 AI critique, R1)
+          if ! python scripts/kvctl.py --url http://127.0.0.1:8080 wait 2 3 --timeout 60; then
+            cat /tmp/cluster.log; exit 1
+          fi
+          python scripts/kvctl.py --url http://127.0.0.1:8080 status
+          bash scripts/smoke_test.sh http://127.0.0.1:8080
+          curl -sf -X POST http://127.0.0.1:8080/tables -H 'Content-Type: application/json' \
+            -d '{"name":"usertable","partition_key":{"name":"id","type":"S"}}'
+          Y="java -jar bench/ycsb-binding/target/kvstore-ycsb.jar -db capstone.ycsb.KvStoreClient -P bench/workloada
+             -p kv.url=http://127.0.0.1:8080 -p recordcount=1000 -p operationcount=2000 -threads 4"
+          $Y -load > /tmp/load.txt
+          $Y -t > /tmp/run.txt
+          grep -h '\], Return=' /tmp/load.txt /tmp/run.txt
+          grep -q '^\[INSERT\], Return=OK, 1000$' /tmp/load.txt
+          if grep -qE '\], Return=(ERROR|NOT_FOUND|SERVICE_UNAVAILABLE|UNEXPECTED_STATE)' /tmp/run.txt; then exit 1; fi
+          sleep 2
+          python scripts/kvctl.py --url http://127.0.0.1:8080 status
+          python scripts/kvctl.py --url http://127.0.0.1:8080 divergence
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ycsb-binding
+          path: capstone-m3/bench/ycsb-binding/target/kvstore-ycsb.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04   # same image as test
+    concurrency:
+      group: learner-lab-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Lab credentials present?
+        id: creds
+        env:
+          KEY: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice::No AWS secrets in this repository; nothing deployed."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.creds.outputs.ok == 'true'
+
+      - uses: actions/download-artifact@v4
+        if: steps.creds.outputs.ok == 'true' && inputs.version == ''
+        with:
+          name: ycsb-binding
+          path: dist
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.creds.outputs.ok == 'true'
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Deploy
+        if: steps.creds.outputs.ok == 'true'
+        env:
+          ROLLBACK: ${{ inputs.version != '' && '1' || '' }}
+        run: |
+          if [ -n "$ROLLBACK" ]; then
+            bash capstone-m3/scripts/deploy.sh "${{ inputs.version }}"
+          else
+            bash capstone-m3/scripts/deploy.sh "${{ github.sha }}" dist/kvstore-ycsb.jar
+          fi

@@ -1,0 +1,6 @@
+shard-a: reference shard-a-1, last versions {'shard-a-1': 99653, 'shard-a-2': 99653, 'shard-a-3': 99653}
+  shard-a-2: same data as shard-a-1 (2 requests)
+  shard-a-3: same data as shard-a-1 (2 requests)
+shard-b: reference shard-b-1, last versions {'shard-b-1': 101112, 'shard-b-2': 101112, 'shard-b-3': 101112}
+  shard-b-2: same data as shard-b-1 (2 requests)
+  shard-b-3: same data as shard-b-1 (2 requests)

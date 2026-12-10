@@ -1,0 +1,13 @@
+caller `arn:aws:sts::547147991686:assumed-role/voclabs/user5166191=khanziuk@kse.org.ua`
+`capstone-network`: No changes to deploy. Stack capstone-network is up to date
+`capstone-artifacts`: No changes to deploy. Stack capstone-artifacts is up to date
+uploaded release, sha256 `30272e7812e253cb`
+uploaded YCSB binding, sha256 `ae800bdd2b9fce2d`
+first deploy of `capstone-app`, AMI `ami-0f9601fd6d013c5fe`
+`capstone-app`: Successfully created/updated stack - capstone-app
+14:33:06 waiting for: bench (no status file yet)
+14:33:28 waiting for: bench (no status file yet)
+14:33:50 waiting for: bench (no status file yet)
+14:34:12 waiting for: bench (no status file yet)
+14:34:34 all nodes on m3-v1
+coordinator (inside the VPC): `http://10.20.10.29:8080`

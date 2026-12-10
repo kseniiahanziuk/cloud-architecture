@@ -1,0 +1,16 @@
+caller `arn:aws:sts::547147991686:assumed-role/voclabs/user5166191=khanziuk@kse.org.ua`
+`capstone-network`: No changes to deploy. Stack capstone-network is up to date
+`capstone-artifacts`: No changes to deploy. Stack capstone-artifacts is up to date
+uploaded release, sha256 `f4a20936cf5f154d`
+uploaded YCSB binding, sha256 `ae800bdd2b9fce2d`
+`capstone-app`: Successfully created/updated stack - capstone-app
+rebooted i-02b2e62cbe96b2592 i-0b7057dfa3168c56a i-01f2d07524651e0a4 i-008db19e054ff3597
+21:51:38 waiting for: coordinator (runs m2-v1), shard-a (runs m2-v1), shard-b (runs m2-v1), bench (runs m2-v1)
+21:51:57 waiting for: coordinator (runs m2-v1), shard-a (runs m2-v1), shard-b (runs m2-v1), bench (runs m2-v1)
+21:52:16 waiting for: coordinator (runs m2-v1), shard-a (runs m2-v1), shard-b (runs m2-v1), bench (runs m2-v1)
+21:52:35 waiting for: coordinator (0/2 shards registered (none)), shard-a (runs m2-v1), shard-b (runs m2-v1)
+21:52:53 waiting for: coordinator (1/2 shards registered (shard-b)), shard-a (runs m2-v1), shard-b (runs m2-v1)
+21:53:12 waiting for: coordinator (1/2 shards registered (shard-b)), shard-a (runs m2-v1)
+21:53:31 waiting for: shard-a (runs m2-v1)
+21:53:50 all nodes on m2-v2
+coordinator (inside the VPC): `http://10.20.10.51:8080`

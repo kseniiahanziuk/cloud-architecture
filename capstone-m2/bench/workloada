@@ -1,0 +1,17 @@
+# YCSB workload A for the capstone kvstore: 50% read / 50% update: update-heavy, session store.
+# Same parameters as the standard YCSB core workload a, with percentiles added.
+# Record count, operation count and threads are set by bench/run_ycsb.sh.
+workload=site.ycsb.workloads.CoreWorkload
+table=usertable
+recordcount=100000
+operationcount=200000
+fieldcount=10
+fieldlength=100
+readallfields=true
+readproportion=0.5
+updateproportion=0.5
+scanproportion=0
+insertproportion=0
+requestdistribution=zipfian
+measurementtype=hdrhistogram
+hdrhistogram.percentiles=50,95,99,99.9

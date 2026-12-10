@@ -1,0 +1,12 @@
+Command line: -load -db capstone.ycsb.KvStoreClient -P /opt/kvstore/current/bench/workloada -p kv.url=http://10.20.10.51:8080 -p recordcount=20000 -p operationcount=50000 -threads 4 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+2026-12-09 22:25:04:760 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-09 22:25:14:760 10 sec: 12994 operations; 1299.4 current ops/sec; est completion in 6 second [INSERT: Count=12994, Max=181375, Min=1178, Avg=2962.61, 90=3717, 99=9015, 99.9=16991, 99.99=180991] 
+2026-12-09 22:25:19:398 14 sec: 20000 operations; 1510.56 current ops/sec; [CLEANUP: Count=4, Max=2, Min=0, Avg=1, 90=2, 99=2, 99.9=2, 99.99=2] [INSERT: Count=7006, Max=16023, Min=1166, Avg=2618.37, 90=3359, 99=4363, 99.9=10311, 99.99=15919] 

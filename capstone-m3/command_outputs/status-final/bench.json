@@ -1,0 +1,12 @@
+{
+ "node": "bench",
+ "role": "bench",
+ "version": "m3-v1",
+ "instance_id": "i-063ca871394546ddc",
+ "private_ip": "10.20.0.210",
+ "reported_at": 1796920802,
+ "python_version": "3.9.25",
+ "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS",
+ "healthy": true,
+ "health": null
+}

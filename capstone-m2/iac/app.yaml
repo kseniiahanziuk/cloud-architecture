@@ -1,0 +1,299 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Capstone M2 application: coordinator and two shards in the private subnets,
+  a benchmark/operator host in a public subnet. Imports the M1 network exports
+  (capstone-*) and the artifacts bucket (capstone-ArtifactBucket).
+  Nodes read their role and version from instance tags at every boot (ADR 0008).
+
+Parameters:
+  AppVersion:
+    Type: String
+    Default: none
+    AllowedPattern: "^[A-Za-z0-9._-]{1,64}$"
+    Description: Release to run (git SHA); the pipeline sets it. Nodes download releases/<AppVersion>/release.tar.gz.
+  AmiId:
+    Type: AWS::EC2::Image::Id
+    Description: >
+      Amazon Linux 2023 x86_64 AMI. Pinned on purpose: a new AMI ID changes the launch template and
+      replaces every instance. The pipeline resolves
+      /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 when the stack is created
+      and keeps the previous value on updates.
+  NodeInstanceType:
+    Type: String
+    Default: t3.micro
+    AllowedValues: [t3.micro, t3.small]
+  BenchInstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues: [t3.micro, t3.small, t3.medium]
+  BenchEnabled:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: The bench host is the only way into the VPC (Session Manager); disable it to save cost.
+  VnodeCount:
+    Type: Number
+    Default: 128
+    MinValue: 1
+    MaxValue: 1024
+    Description: Virtual nodes per shard (ADR 0005). Changing it moves keys between shards.
+
+Conditions:
+  WithBench: !Equals [!Ref BenchEnabled, "true"]
+
+Resources:
+  # ---------- security groups ----------
+  BenchSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: capstone bench host - no inbound, Session Manager only
+      VpcId: !ImportValue capstone-VpcId
+      Tags:
+        - { Key: Name, Value: capstone-sg-bench }
+
+  CoordinatorSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: capstone coordinator - API from bench host, heartbeats from shards
+      VpcId: !ImportValue capstone-VpcId
+      Tags:
+        - { Key: Name, Value: capstone-sg-coordinator }
+
+  ShardSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: capstone shards - internal API from the coordinator only
+      VpcId: !ImportValue capstone-VpcId
+      Tags:
+        - { Key: Name, Value: capstone-sg-shard }
+
+  CoordinatorFromBench:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref CoordinatorSecurityGroup
+      SourceSecurityGroupId: !Ref BenchSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8080
+      ToPort: 8080
+      Description: public API from the bench host (YCSB, curl)
+
+  CoordinatorFromShards:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref CoordinatorSecurityGroup
+      SourceSecurityGroupId: !Ref ShardSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8080
+      ToPort: 8080
+      Description: shard registration and heartbeats
+
+  ShardFromCoordinator:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref ShardSecurityGroup
+      SourceSecurityGroupId: !Ref CoordinatorSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8081
+      ToPort: 8081
+      Description: internal storage API from the coordinator
+
+  # ---------- one launch template for every node ----------
+  NodeLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: !Sub ${AWS::StackName}-node
+      LaunchTemplateData:
+        ImageId: !Ref AmiId
+        IamInstanceProfile:
+          Name: LabInstanceProfile
+        # T3 defaults to "unlimited": bursting past the baseline is billed extra and would
+        # draw on the lab budget. "standard" caps the cost; an instance out of credits is
+        # held at its baseline CPU instead (10 % per vCPU on t3.micro), visible in Monitoring.
+        CreditSpecification:
+          CpuCredits: standard
+        MetadataOptions:
+          HttpTokens: required          # IMDSv2 only
+          HttpPutResponseHopLimit: 1
+          InstanceMetadataTags: enabled # the node reads KvRole, KvVersion... from here
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs: { VolumeSize: 8, VolumeType: gp3, DeleteOnTermination: true }
+        TagSpecifications:
+          - ResourceType: volume
+            Tags:
+              - { Key: project, Value: capstone }
+        # Static on purpose: cloud-init runs user data once per instance, so anything
+        # that changes between deploys comes from tags and from the release archive.
+        UserData:
+          Fn::Base64: |
+            #!/bin/bash
+            set -euo pipefail
+            install -d -m 0755 /opt/kvstore/releases /etc/kvstore
+            cat > /opt/kvstore/bootstrap.sh <<'BOOT'
+            #!/bin/bash
+            # Runs on every boot (kvstore-bootstrap.service): read tags, fetch the
+            # release named by KvVersion from S3, hand over to its deploy/install.sh.
+            set -uo pipefail
+            say() { echo "kvstore-bootstrap: $*" | tee /dev/console; }
+            TOKEN=""
+            for i in $(seq 1 30); do
+              TOKEN=$(curl -sf -X PUT -H "X-aws-ec2-metadata-token-ttl-seconds: 600" \
+                http://169.254.169.254/latest/api/token) && [ -n "$TOKEN" ] && break
+              sleep 2
+            done
+            md()  { curl -sf -H "X-aws-ec2-metadata-token: $TOKEN" "http://169.254.169.254/latest/meta-data/$1"; }
+            tag() { md "tags/instance/$1" 2>/dev/null || true; }
+            ROLE=$(tag KvRole); VERSION=$(tag KvVersion); BUCKET=$(tag KvBucket)
+            SHARD_ID=$(tag KvShardId); COORDINATOR_URL=$(tag KvCoordinatorUrl); VNODES=$(tag KvVnodes)
+            REGION=$(md placement/region); PRIVATE_IP=$(md local-ipv4); INSTANCE_ID=$(md instance-id)
+            if [ -z "$ROLE" ] || [ -z "$VERSION" ] || [ -z "$BUCKET" ]; then
+              say "missing tags: role='$ROLE' version='$VERSION' bucket='$BUCKET' (instance metadata tags enabled?)"
+              exit 1
+            fi
+            say "role=$ROLE version=$VERSION instance=$INSTANCE_ID ip=$PRIVATE_IP"
+            REL=/opt/kvstore/releases/$VERSION
+            if [ ! -f "$REL/.complete" ]; then
+              TMP=$(mktemp)
+              for i in $(seq 1 60); do
+                aws s3 cp --only-show-errors --region "$REGION" \
+                  "s3://$BUCKET/releases/$VERSION/release.tar.gz" "$TMP" && break
+                say "release $VERSION not available yet (attempt $i/60), retrying in 10 s"
+                sleep 10
+                [ "$i" = 60 ] && { say "giving up on s3://$BUCKET/releases/$VERSION/release.tar.gz"; exit 1; }
+              done
+              say "downloaded release $VERSION sha256 $(sha256sum "$TMP" | cut -c1-16)"
+              rm -rf "$REL" && mkdir -p "$REL" && tar --no-same-owner -xzf "$TMP" -C "$REL" && rm -f "$TMP"
+              chmod -R a+rX "$REL"   # the node runs as user kvstore
+              touch "$REL/.complete"
+            fi
+            ln -sfn "$REL" /opt/kvstore/current
+            touch "$REL"   # newest by mtime, so a rollback target is never cleaned up
+            ls -1dt /opt/kvstore/releases/*/ | tail -n +4 | xargs -r rm -rf   # keep the 3 newest
+            NAME=$ROLE; [ "$ROLE" = shard ] && NAME=$SHARD_ID
+            cat > /etc/kvstore/node.env <<ENV
+            KV_ROLE=$ROLE
+            KV_NODE_NAME=$NAME
+            KV_VERSION=$VERSION
+            KV_BUCKET=$BUCKET
+            KV_REGION=$REGION
+            KV_PRIVATE_IP=$PRIVATE_IP
+            KV_INSTANCE_ID=$INSTANCE_ID
+            KV_SHARD_ID=$SHARD_ID
+            KV_COORDINATOR_URL=$COORDINATOR_URL
+            KV_VNODES=${VNODES:-128}
+            ENV
+            chmod 0644 /etc/kvstore/node.env
+            exec "$REL/deploy/install.sh"
+            BOOT
+            chmod 0755 /opt/kvstore/bootstrap.sh
+            cat > /etc/systemd/system/kvstore-bootstrap.service <<'UNIT'
+            [Unit]
+            Description=kvstore bootstrap (download release named by the KvVersion tag)
+            Wants=network-online.target
+            After=network-online.target
+            [Service]
+            Type=oneshot
+            ExecStart=/opt/kvstore/bootstrap.sh
+            TimeoutStartSec=900
+            [Install]
+            WantedBy=multi-user.target
+            UNIT
+            systemctl daemon-reload
+            systemctl enable kvstore-bootstrap.service
+            systemctl start --no-block kvstore-bootstrap.service
+
+  # ---------- instances ----------
+  Coordinator:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref NodeInstanceType
+      SubnetId: !ImportValue capstone-PrivateSubnetA
+      SecurityGroupIds: [!Ref CoordinatorSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-coordinator }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: coordinator }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvVnodes, Value: !Ref VnodeCount }
+
+  ShardA:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref NodeInstanceType
+      SubnetId: !ImportValue capstone-PrivateSubnetA
+      SecurityGroupIds: [!Ref ShardSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-shard-a }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: shard }
+        - { Key: KvShardId, Value: shard-a }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvCoordinatorUrl, Value: !Sub "http://${Coordinator.PrivateIp}:8080" }
+
+  ShardB:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref NodeInstanceType
+      SubnetId: !ImportValue capstone-PrivateSubnetB
+      SecurityGroupIds: [!Ref ShardSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-shard-b }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: shard }
+        - { Key: KvShardId, Value: shard-b }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvCoordinatorUrl, Value: !Sub "http://${Coordinator.PrivateIp}:8080" }
+
+  Bench:
+    Type: AWS::EC2::Instance
+    Condition: WithBench
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref BenchInstanceType
+      SubnetId: !ImportValue capstone-PublicSubnetA
+      SecurityGroupIds: [!Ref BenchSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-bench }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: bench }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvCoordinatorUrl, Value: !Sub "http://${Coordinator.PrivateIp}:8080" }
+
+Outputs:
+  CoordinatorUrl:
+    Description: Reachable only from inside the VPC (bench host)
+    Value: !Sub "http://${Coordinator.PrivateIp}:8080"
+  CoordinatorInstanceId:
+    Value: !Ref Coordinator
+  ShardAInstanceId:
+    Value: !Ref ShardA
+  ShardBInstanceId:
+    Value: !Ref ShardB
+  BenchInstanceId:
+    Condition: WithBench
+    Value: !Ref Bench
+  NodeNames:
+    Description: Names used for status/<name>.json, in the order of NodeInstanceIds
+    Value: !If [WithBench, "coordinator,shard-a,shard-b,bench", "coordinator,shard-a,shard-b"]
+  NodeInstanceIds:
+    Value: !If
+      - WithBench
+      - !Join [",", [!Ref Coordinator, !Ref ShardA, !Ref ShardB, !Ref Bench]]
+      - !Join [",", [!Ref Coordinator, !Ref ShardA, !Ref ShardB]]
+  AppVersion:
+    Value: !Ref AppVersion

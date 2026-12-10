@@ -1,0 +1,5 @@
+503 version None {"error": {"code": "WRITE_NOT_CONFIRMED", "message": "write 307 is stored on leader shard-a-1, but the 1 follower confirmation(s) it needs did not arrive within 1.0 s; its outcome is unknown and it may still appear", "version": 307, "shard_id": "shard-a"}}
+
+real	0m1.073s
+user	0m0.038s
+sys	0m0.028s

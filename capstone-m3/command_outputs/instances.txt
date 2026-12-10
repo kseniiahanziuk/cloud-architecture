@@ -1,0 +1,12 @@
+------------------------------------------------------------------------------------
+|                                 DescribeInstances                                |
++-----------------------+-------------+---------------+----------------+-----------+
+|  capstone-bench       |  us-east-1a |  10.20.0.210  |  44.195.67.148 |  running  |
+|  capstone-coordinator |  us-east-1a |  10.20.10.29  |  None          |  running  |
+|  capstone-shard-a-1   |  us-east-1a |  10.20.10.118 |  None          |  running  |
+|  capstone-shard-a-2   |  us-east-1b |  10.20.11.69  |  None          |  running  |
+|  capstone-shard-a-3   |  us-east-1a |  10.20.10.121 |  None          |  running  |
+|  capstone-shard-b-1   |  us-east-1b |  10.20.11.102 |  None          |  running  |
+|  capstone-shard-b-2   |  us-east-1a |  10.20.10.234 |  None          |  running  |
+|  capstone-shard-b-3   |  us-east-1b |  10.20.11.21  |  None          |  running  |
++-----------------------+-------------+---------------+----------------+-----------+
