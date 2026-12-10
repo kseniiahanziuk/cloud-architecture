@@ -95,6 +95,14 @@ fi
 BEFORE=""
 EXTRA=()
 if aws cloudformation describe-stacks --stack-name capstone-app >/dev/null 2>&1; then
+  # Added in M3: a later milestone's stack outputs Milestone (m3, ...). Updating it with the
+  # M2 template would try to create the two M2 shards next to it (over the 9-instance limit)
+  # and, if that ever succeeded, delete the replicas and their logs.
+  MILESTONE=$(output Milestone)
+  if [ -n "$MILESTONE" ] && [ "$MILESTONE" != None ]; then
+    echo "capstone-app is the stack of milestone '$MILESTONE'; the M2 deploy refuses to touch it."
+    exit 1
+  fi
   BEFORE=$(output NodeInstanceIds | tr ',' ' ')
 else
   # AMI pinned at creation: re-resolving it on every update would replace all instances.
