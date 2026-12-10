@@ -4,7 +4,7 @@
 
 The coordinator and the shards run in the private subnets of `capstone-network`. Those subnets have only the `local` route and the S3 gateway endpoint (ADR 0003, M1). M1 deferred the egress question to M2 and estimated the options (`capstone-m1/quotas_and_budget.md`): a NAT gateway would cost about $33 a month whether used or not, which is two thirds of the $50 budget for four milestones.
 
-So a private node can reach S3 and nothing else on the internet. It cannot reach PyPI, Docker Hub, GitHub, or AWS APIs other than S3 (Systems Manager, CloudWatch and ECR need interface endpoints, about $7 a month each per AZ, TODO(verify) current price).
+So a private node can reach S3 and nothing else on the internet. It cannot reach PyPI, Docker Hub, GitHub, or AWS APIs other than S3 (Systems Manager, CloudWatch and ECR need interface endpoints, $0.01 an hour per endpoint per AZ in us-east-1, about $7.30 a month, plus data processing; checked 2026-12-10).
 
 The application code is Python (`openspec/config.yaml`). The Amazon Linux 2023 AMI ships `python3` (3.9.25 on `ami-03131b864b200af53`, the AL2023 image the stack resolved on 2026-12-09; reported by `/health` on every node) and AWS CLI v2. Its package repositories are hosted in S3, so `dnf` would also work through the gateway endpoint, but PyPI does not.
 

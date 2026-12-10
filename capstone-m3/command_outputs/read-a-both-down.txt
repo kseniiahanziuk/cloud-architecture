@@ -1,0 +1,7 @@
+HTTP/1.1 503 Service Unavailable
+Server: kvstore 
+Date: Thu, 10 Dec 2026 15:00:25 GMT
+Content-Type: application/json
+Content-Length: 306
+
+{"error":{"code":"QUORUM_NOT_REACHED","message":"only 1 of the 2 replicas a read needs answered for shard shard-a: shard-a-2: shard-a-2 at http://10.20.11.69:8081 did not answer: timeout: timed out; shard-a-3: shard-a-3 at http://10.20.10.121:8081 did not answer: timeout: timed out","shard_id":"shard-a"}}

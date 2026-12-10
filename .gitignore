@@ -219,3 +219,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .DS_Store
+
+# Evidence: benchmark and node logs are referenced from the milestone docs, so they are kept
+!capstone-*/bench/raw/**/*.log
+!capstone-*/command_outputs/**/*.log

@@ -15,7 +15,7 @@ M2 asks for a pipeline that deploys infrastructure updates through IaC and appli
 **Where the pipeline runs**
 
 - *GitHub Actions with the lab credentials as repository secrets.* The code is already there; the three secrets are pasted at the start of each lab session. Nothing to create in AWS.
-- *CodePipeline and CodeBuild in the lab account.* Native, but both need a service role. `LabRole` might be accepted as that role (its trust policy lists many services; TODO(verify) whether CodeBuild and CodePipeline are among them), and the source would need a connection to GitHub, which is another resource to set up per account.
+- *CodePipeline and CodeBuild in the lab account.* Native, but both need a service role. `LabRole` cannot be that role: its trust policy lists many services, but neither `codebuild.amazonaws.com` nor `codepipeline.amazonaws.com` (`capstone-m1/command_outputs/role_dissection/labrole-get-role.json`), and the source would need a connection to GitHub, which is another resource to set up per account.
 
 **How a node learns which version to run**
 
@@ -49,7 +49,7 @@ It cannot call the nodes. Options: read the console output (`ec2 get-console-out
 - The pipeline works only while a lab session is active and its secrets are current. At the start of a session the three secrets are replaced; a run with expired secrets fails at the first AWS call with `ExpiredToken`.
 - A deploy reboots all nodes at once, and shard data is in memory (M2 has no durability), so every deploy empties the store. The table catalog survives because the coordinator writes it to disk. Rolling one node at a time only makes sense once replicas exist (M3).
 - The deployed version is visible in three places: the `AppVersion` stack parameter, the `KvVersion` tag on each instance, and each node's `/health` and status file.
-- Each node writes two small S3 objects every 30 seconds. With 4 nodes that is about 960 PUT requests an hour, roughly half a cent per lab hour at the standard request price (TODO(verify) price).
+- Each node writes two small S3 objects every 30 seconds. With 4 nodes that is about 960 PUT requests an hour, roughly half a cent per lab hour at the S3 Standard price of $0.005 per 1 000 PUT requests in us-east-1 (checked 2026-12-10).
 - The coordinator's private IP is passed to the shards through a tag. If the coordinator is ever replaced, CloudFormation updates the shards' tag, and the shards pick it up at their next boot; the pipeline's reboot step covers that.
 
 ## Where it lives

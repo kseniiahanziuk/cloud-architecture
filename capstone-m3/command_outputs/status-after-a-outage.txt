@@ -1,0 +1,9 @@
+N=3 W=2 R=2  ring version 2
+shard      replica     role      state    last_v   lag    items     reads      log_MB  notes
+shard-a    shard-a-1   leader    up          307     0      153       457         0.0  followers shard-a-2@307, shard-a-3@307; unconfirmed writes 1
+shard-a    shard-a-2   follower  up          307     0      153       305         0.0  received 1 since start
+shard-a    shard-a-3   follower  up          307     0      153       457         0.0  received 1 since start
+shard-b    shard-b-1   leader    up          302     0      149       397         0.0  followers shard-b-2@302, shard-b-3@302; unconfirmed writes 0
+shard-b    shard-b-2   follower  up          302     0      149       398         0.0  received 302 since start
+shard-b    shard-b-3   follower  up          302     0      149       399         0.0  received 302 since start
+quorum reads: hedged 1, failed answers {'shard-a-2': 1, 'shard-a-3': 1}

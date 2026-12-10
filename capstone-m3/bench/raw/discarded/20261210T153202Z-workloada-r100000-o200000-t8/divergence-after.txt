@@ -1,0 +1,6 @@
+shard-a: reference shard-a-1, last versions {'shard-a-1': 242884, 'shard-a-2': 242882, 'shard-a-3': 242884}
+  shard-a-2: DIFFERENT, buckets [], 0 key(s), 4 requests
+  shard-a-3: same data as shard-a-1 (2 requests)
+shard-b: reference shard-b-1, last versions {'shard-b-1': 246792, 'shard-b-2': 246792, 'shard-b-3': 246792}
+  shard-b-2: DIFFERENT, buckets [], 0 key(s), 8 requests
+  shard-b-3: same data as shard-b-1 (2 requests)

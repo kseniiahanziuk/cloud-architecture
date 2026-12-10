@@ -1,0 +1,8 @@
+HTTP/1.1 200 OK
+Server: kvstore 
+Date: Thu, 10 Dec 2026 14:48:16 GMT
+Content-Type: application/json
+X-Kv-Version: 153
+Content-Length: 54
+
+{"key":{"id":"k007"},"attributes":{"value":"v1-k007"}}

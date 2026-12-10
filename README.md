@@ -6,7 +6,7 @@ Capstone project for the Cloud Architectures course 2026/27: a light, DynamoDB-l
 |---|---|---|---|
 | M1 | Infrastructure setup | [`capstone-m1/`](capstone-m1/) | done |
 | M2 | Sharding the load | [`capstone-m2/`](capstone-m2/) | done |
-| M3 | Replication | [`capstone-m3/`](capstone-m3/) | code, ADRs and guide done; AWS checks and benchmark to run |
+| M3 | Replication | [`capstone-m3/`](capstone-m3/) | done |
 | M4 | Monitoring and failures | — | not started |
 | M5 | Preparing for production | — | not started |
 
@@ -238,8 +238,9 @@ Each of the two shards is now a replica set of three nodes: a leader and two fol
 | `iac/artifacts.yaml` | unchanged from M2 |
 | `deploy/` | `install.sh` starts a replica with its role, leader and data directory; `report-status.sh` unchanged |
 | `scripts/` | `deploy.sh` (milestone guard, YCSB jar reused from the bucket, waits for 6 replicas), `wait_for_rollout.py`, `run_local.sh` (7 processes), `smoke_test.sh`, `kvctl.py` (status, fill, check, keys-on, divergence) |
-| `bench/` | `run_ycsb.sh` (also records replica state, read spread and a divergence check), `compare.py` (M2 against M3 table), `results.md` (to fill in), the unchanged YCSB binding |
-| `docs/m3/` | `aws_guide_uk.md` (the guide), `aws_checks.md` (checks and evidence), `control_questions.md`, `ai_critique.md` (to fill in) |
+| `bench/` | `run_ycsb.sh` (also records replica state, read spread and a divergence check), `compare.py` (M2 against M3 table), `results.md`, raw output in `raw/` (discarded runs in `raw/discarded/`), the unchanged YCSB binding |
+| `command_outputs/`, `images/` | CloudShell and bench-host output and console screenshots behind every check in `docs/m3/aws_checks.md`; final status files of all nodes in `command_outputs/status-final/` |
+| `docs/m3/` | `aws_guide_uk.md` (the guide), `aws_checks.md` (checks and evidence), `control_questions.md`, `ai_critique.md` |
 | `../.github/workflows/m3-pipeline.yml` | `test` on every push and pull request touching `capstone-m3/`; `deploy` on `main` with lab credentials. `m2-pipeline.yml` keeps its tests and no longer deploys |
 
 ### How to run it locally
@@ -267,7 +268,7 @@ It ends with `all nodes on m3-v1` once all six replicas are registered. Every st
 
 ### How to verify it
 
-From the bench host (Session Manager): `kvctl.py status` shows six replicas with their versions, lag and reads; the guide, sections 7 and 8, stops followers and leaders from the EC2 console and shows what writes and reads do in each case. Results go to `capstone-m3/docs/m3/aws_checks.md`.
+From the bench host (Session Manager): `kvctl.py status` shows six replicas with their versions, lag and reads; the guide, sections 7 and 8, stops followers and leaders from the EC2 console and shows what writes and reads do in each case. All eleven checks were run on 2026-12-10; results and evidence: `capstone-m3/docs/m3/aws_checks.md`, `capstone-m3/command_outputs/`, `capstone-m3/images/`.
 
 | Down in one shard | Writes | Reads |
 |---|---|---|
@@ -278,7 +279,7 @@ From the bench host (Session Manager): `kvctl.py status` shows six replicas with
 
 ### Benchmark
 
-`/opt/kvstore/current/bench/run_ycsb.sh 8 100000 200000` on the bench host, three times, then `bench/compare.py` against the M2 baseline (guide, section 9). Results: `capstone-m3/bench/results.md` (not measured yet).
+`/opt/kvstore/current/bench/run_ycsb.sh 8 100000 200000` on the bench host, then `bench/compare.py` against the M2 baseline (guide, section 9). Result of the one valid run (2026-12-10): load 666 ops/s (M2: 1 405), run 920 ops/s (M2: 1 520); READ p99 25.6 ms (12.1), UPDATE p99 35.5 ms (12.5), INSERT p99 26.2 ms (14.1); every operation `OK`, replicas identical after the run. The coordinator is the busiest node and the one that ran out of CPU credits. Details and the two discarded runs: `capstone-m3/bench/results.md`.
 
 ### How to tear it down
 

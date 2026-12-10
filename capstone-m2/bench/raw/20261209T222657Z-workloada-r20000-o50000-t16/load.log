@@ -1,0 +1,24 @@
+Command line: -load -db capstone.ycsb.KvStoreClient -P /opt/kvstore/current/bench/workloada -p kv.url=http://10.20.10.51:8080 -p recordcount=20000 -p operationcount=50000 -threads 16 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+2026-12-09 22:26:57:516 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-09 22:27:07:517 10 sec: 11656 operations; 1165.6 current ops/sec; est completion in 8 second [INSERT: Count=11656, Max=254719, Min=1839, Avg=13206.18, 90=19695, 99=52191, 99.9=246527, 99.99=253695] 
+2026-12-09 22:27:13:225 15 sec: 20000 operations; 1461.81 current ops/sec; [CLEANUP: Count=16, Max=1, Min=0, Avg=0.62, 90=1, 99=1, 99.9=1, 99.99=1] [INSERT: Count=8344, Max=33855, Min=1256, Avg=10793.9, 90=15991, 99=22015, 99.9=27071, 99.99=30127] 

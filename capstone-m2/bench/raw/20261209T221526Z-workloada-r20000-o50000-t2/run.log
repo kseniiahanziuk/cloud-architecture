@@ -1,0 +1,13 @@
+Command line: -t -db capstone.ycsb.KvStoreClient -P /opt/kvstore/current/bench/workloada -p kv.url=http://10.20.10.51:8080 -p recordcount=20000 -p operationcount=50000 -threads 2 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+2026-12-09 22:15:54:361 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-09 22:16:04:361 10 sec: 8342 operations; 834.2 current ops/sec; est completion in 50 seconds [READ: Count=4236, Max=177407, Min=1076, Avg=2291.16, 90=2743, 99=10847, 99.9=43423, 99.99=177407] [UPDATE: Count=4110, Max=53471, Min=1159, Avg=2319.97, 90=2883, 99=11519, 99.9=28639, 99.99=53471] 
+2026-12-09 22:16:14:361 20 sec: 20917 operations; 1257.5 current ops/sec; est completion in 28 seconds [READ: Count=6224, Max=12951, Min=994, Avg=1525.51, 90=1850, 99=2225, 99.9=5783, 99.99=12047] [UPDATE: Count=6347, Max=9079, Min=1061, Avg=1639.4, 90=1986, 99=2443, 99.9=4859, 99.99=8551] 
+2026-12-09 22:16:24:361 30 sec: 33612 operations; 1269.5 current ops/sec; est completion in 15 seconds [READ: Count=6315, Max=12135, Min=949, Avg=1521.79, 90=1833, 99=2325, 99.9=8351, 99.99=10799] [UPDATE: Count=6381, Max=13231, Min=1014, Avg=1617.76, 90=1943, 99=2533, 99.9=7731, 99.99=12855] 
+2026-12-09 22:16:34:361 40 sec: 46703 operations; 1309.1 current ops/sec; est completion in 3 second [READ: Count=6536, Max=8591, Min=979, Avg=1470.43, 90=1759, 99=2111, 99.9=4307, 99.99=7335] [UPDATE: Count=6555, Max=11047, Min=1029, Avg=1573.68, 90=1873, 99=2353, 99.9=5971, 99.99=9135] 
+2026-12-09 22:16:36:916 42 sec: 50000 operations; 1290.92 current ops/sec; [READ: Count=1634, Max=5275, Min=958, Avg=1464.25, 90=1760, 99=2061, 99.9=4499, 99.99=5275] [CLEANUP: Count=2, Max=1, Min=0, Avg=0.5, 90=1, 99=1, 99.9=1, 99.99=1] [UPDATE: Count=1662, Max=5391, Min=1080, Avg=1557.63, 90=1854, 99=2167, 99.9=2405, 99.99=5391] 

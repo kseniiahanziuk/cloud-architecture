@@ -48,8 +48,8 @@ Six replicas (two shards, N = 3, ADR 0009) have to run somewhere in the Learner 
 ## Consequences
 
 - One instance of headroom. A template change that replaces nodes cannot run in place and would delete their logs; every template change is previewed with a change set (`Replacement: True` must not appear on a replica), as in M2.
-- About $0.094 per lab hour for the instances (7 × $0.0104 + about $0.021, on-demand us-east-1), plus 64 GiB of gp3 for as long as the stack exists (TODO(verify) the current gp3 price per GB-month).
-- An AZ outage in us-east-1b would leave shard-a with one replica (no quorum) and shard-b with one replica (no leader): the two-AZ network limits how much an AZ outage can be survived. A third pair of subnets is the fix, noted for M5.
+- About $0.094 per lab hour for the instances (7 × $0.0104 + about $0.021, on-demand us-east-1), plus 64 GiB of gp3 for as long as the stack exists: $0.08 per GB-month in us-east-1 (checked 2026-12-10), about $5.10 a month.
+- An AZ outage in us-east-1b (shard-a-2, shard-b-1, shard-b-3) leaves shard-a with its leader and shard-a-3, so shard-a keeps reads and writes; shard-b keeps only shard-b-2, so it loses both. An outage in us-east-1a takes the coordinator with it, and with a single coordinator the whole store is unreachable, although shard-b would still have its leader and a follower. So the single point of failure is the coordinator's AZ, not a replica placement. A third pair of subnets (one replica of each shard per AZ) and more than one coordinator are the fixes, noted for M4 and M5. (Corrected after the AI critique, point R4: the first version of this paragraph had shard-a losing its quorum in a us-east-1b outage.)
 - Stopping instances in the console is the way to simulate failures in the checks; it keeps the volume, so a stopped replica comes back with its log.
 
 ## Where it lives

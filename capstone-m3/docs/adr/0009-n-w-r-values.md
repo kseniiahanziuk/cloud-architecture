@@ -8,7 +8,7 @@ M3 turns each shard into a replica set. Three numbers decide how durable and how
 - W, how many replicas must have stored a write (fsync, ADR 0011) before the client gets its acknowledgement;
 - R, how many replicas a read asks; the coordinator returns the newest of their answers.
 
-The course asks for leader-based replication with W = 1 "for single-leader", and for R + W > N. These two do not fit together for every N: with N = 3, W = 1 needs R = 3, so every read would wait for the slowest replica and fail when any one replica is down. W in this ADR counts the leader: W = 2 means the leader and one follower.
+The course asks for leader-based replication with W = 1 "for single-leader", and for R + W > N. These two do not fit together for every N: with N = 3, W = 1 needs R = 3, so every read would wait for the slowest replica and fail when any one replica is down. W in this ADR counts the leader: W = 2 means the leader and one follower. This deviates from the assignment's "W = 1 for single-leader" on purpose: with W = 1 the only setting that keeps R + W > N for N = 3 is R = 3, which loses reads whenever one replica is down (table below).
 
 Limits from the environment: at most 9 instances (`capstone-m1/quotas_and_budget.md`); M2 used a coordinator, two shards and a bench host. Two shards with N replicas each plus the coordinator and the bench host is 2N + 2 instances.
 

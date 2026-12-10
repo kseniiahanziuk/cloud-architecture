@@ -1,0 +1,1 @@
+{"tables":[{"name":"demo","partition_key":{"name":"id","type":"S"}},{"name":"outage","partition_key":{"name":"id","type":"S"}}]}

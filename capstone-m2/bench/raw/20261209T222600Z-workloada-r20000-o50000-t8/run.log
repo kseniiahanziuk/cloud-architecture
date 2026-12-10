@@ -1,0 +1,18 @@
+Command line: -t -db capstone.ycsb.KvStoreClient -P /opt/kvstore/current/bench/workloada -p kv.url=http://10.20.10.51:8080 -p recordcount=20000 -p operationcount=50000 -threads 8 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+2026-12-09 22:26:23:219 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-09 22:26:33:219 10 sec: 14257 operations; 1425.7 current ops/sec; est completion in 26 seconds [READ: Count=7141, Max=239743, Min=1525, Avg=5320.27, 90=7507, 99=13519, 99.9=46623, 99.99=236927] [UPDATE: Count=7128, Max=153471, Min=1698, Avg=5528.96, 90=7759, 99=15271, 99.9=25023, 99.99=143359] 
+2026-12-09 22:26:43:219 20 sec: 30464 operations; 1620.7 current ops/sec; est completion in 13 seconds [READ: Count=8209, Max=17631, Min=1134, Avg=4770.15, 90=6831, 99=9415, 99.9=13639, 99.99=16975] [UPDATE: Count=7989, Max=17487, Min=1415, Avg=5089.79, 90=7223, 99=9687, 99.9=12351, 99.99=15855] 
+2026-12-09 22:26:53:219 30 sec: 45822 operations; 1535.8 current ops/sec; est completion in 3 second [READ: Count=7675, Max=30815, Min=1177, Avg=5025.19, 90=7335, 99=12775, 99.9=22703, 99.99=30783] [UPDATE: Count=7682, Max=35519, Min=1394, Avg=5380.23, 90=7795, 99=13359, 99.9=21663, 99.99=29407] 
+2026-12-09 22:26:55:967 32 sec: 50000 operations; 1520.93 current ops/sec; [READ: Count=2011, Max=21615, Min=1029, Avg=4849.44, 90=7407, 99=13015, 99.9=18895, 99.99=21615] [CLEANUP: Count=8, Max=1, Min=0, Avg=0.38, 90=1, 99=1, 99.9=1, 99.99=1] [UPDATE: Count=2165, Max=19455, Min=1140, Avg=5153.38, 90=7907, 99=14343, 99.9=18543, 99.99=19455] 

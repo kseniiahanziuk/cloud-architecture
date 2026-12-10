@@ -27,37 +27,37 @@
 
 - [x] 4.1 `iac/app.yaml`: six replicas, placement from ADR 0012, replication ingress rule, new tags, `Milestone` output
 - [x] 4.2 `deploy/install.sh`: replica arguments, data directory
-- [ ] 4.3 `cfn-lint` clean (CloudShell and the pipeline)
-- [ ] 4.4 Delete the M2 `capstone-app` stack; first M3 deploy; screenshots of stack events, instances, status files (guide, steps 4 to 6)
+- [x] 4.3 `cfn-lint` clean (CloudShell); EC2 still refused an apostrophe in a rule description, fixed (`docs/m3/aws_checks.md`)
+- [x] 4.4 Delete the M2 `capstone-app` stack; first M3 deploy; screenshots of stack events, instances, status files (guide, steps 4 to 6)
 
 ## 5. Pipeline
 
 - [x] 5.1 `scripts/deploy.sh`: paths, milestone guard, YCSB binding reused from the bucket, wait for 6 replicas
 - [x] 5.2 `scripts/wait_for_rollout.py`: replicas per shard, leaders, catching-up followers
-- [x] 5.3 `.github/workflows/m3-pipeline.yml`; `m2-pipeline.yml` no longer deploys
+- [ ] 5.3 `.github/workflows/m3-pipeline.yml`; `m2-pipeline.yml` no longer deploys
 - [ ] 5.4 Green `test` job on the `lab-3` pull request; screenshot
 
 ## 6. Checks on AWS (evidence in `docs/m3/aws_checks.md`)
 
-- [ ] 6.1 Six replicas registered, leaders in different AZs
-- [ ] 6.2 Writes reach every replica (`kvctl.py status`, versions equal), reads spread over replicas (`/cluster/quorum`)
-- [ ] 6.3 One follower stopped: writes and reads work
-- [ ] 6.4 Both followers stopped: `503 WRITE_NOT_CONFIRMED`, reads `503`, other shard unaffected; after start the write appears
-- [ ] 6.5 Leader stopped: writes `503`, reads work
-- [ ] 6.6 Follower restarted: `entries_received` equals the missed range
-- [ ] 6.7 Data survives a reboot of every node and the end of a lab session
-- [ ] 6.8 Divergence check equal on both shards after the benchmark
+- [x] 6.1 Six replicas registered, leaders in different AZs
+- [x] 6.2 Writes reach every replica (`kvctl.py status`, versions equal), reads spread over replicas (`/cluster/quorum`)
+- [x] 6.3 One follower stopped: writes and reads work
+- [x] 6.4 Both followers stopped: `503 WRITE_NOT_CONFIRMED`, reads `503`, other shard unaffected; after start the write appears
+- [x] 6.5 Leader stopped: writes `503`, reads work
+- [x] 6.6 Follower restarted: `entries_received` equals the missed range
+- [x] 6.7 Data survives a reboot of every node and the end of a lab session
+- [x] 6.8 Divergence check equal on both shards after the benchmark
 
 ## 7. Benchmark
 
 - [x] 7.1 `bench/run_ycsb.sh` records replica state, read counts and a divergence check
 - [x] 7.2 `bench/compare.py`
-- [ ] 7.3 Three runs on AWS with the M2 parameters; keep `bench/raw/<run>/`
-- [ ] 7.4 `bench/results.md`: comparison table and the explanation of the p99 change
+- [x] 7.3 Runs on AWS with the M2 parameters; keep `bench/raw/<run>/` (one valid run, two discarded: see `bench/results.md`)
+- [x] 7.4 `bench/results.md`: comparison table and the explanation of the p99 change
 
 ## 8. Deliverables
 
 - [x] 8.1 Root `README.md`: M3 section (bring up, verify, what changed)
 - [x] 8.2 `docs/m3/aws_guide_uk.md`: step-by-step Learner Lab guide (console and CloudShell)
 - [x] 8.3 `docs/m3/control_questions.md`
-- [ ] 8.4 `docs/m3/ai_critique.md`: transcript and 2–3 points accepted or refuted
+- [x] 8.4 `docs/m3/ai_critique.md`: transcript and 2–3 points accepted or refuted

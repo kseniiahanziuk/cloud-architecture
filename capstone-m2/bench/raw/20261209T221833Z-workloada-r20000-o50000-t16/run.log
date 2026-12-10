@@ -1,0 +1,26 @@
+Command line: -t -db capstone.ycsb.KvStoreClient -P /opt/kvstore/current/bench/workloada -p kv.url=http://10.20.10.51:8080 -p recordcount=20000 -p operationcount=50000 -threads 16 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+2026-12-09 22:18:55:660 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-09 22:19:05:660 10 sec: 11591 operations; 1159.1 current ops/sec; est completion in 34 seconds [READ: Count=5751, Max=330239, Min=1745, Avg=13248.98, 90=19471, 99=75263, 99.9=311295, 99.99=329215] [UPDATE: Count=5851, Max=190847, Min=1820, Avg=13398.61, 90=19855, 99=63007, 99.9=173439, 99.99=189695] 
+2026-12-09 22:19:15:660 20 sec: 27505 operations; 1591.4 current ops/sec; est completion in 17 seconds [READ: Count=7940, Max=29919, Min=1662, Avg=9653.63, 90=14799, 99=20591, 99.9=25871, 99.99=29535] [UPDATE: Count=7974, Max=30015, Min=1619, Avg=10441.2, 90=15647, 99=21407, 99.9=25999, 99.99=29391] 
+2026-12-09 22:19:25:660 30 sec: 43432 operations; 1592.7 current ops/sec; est completion in 5 second [READ: Count=7984, Max=39807, Min=1532, Avg=9732.75, 90=14991, 99=20991, 99.9=29839, 99.99=37055] [UPDATE: Count=7939, Max=35071, Min=1654, Avg=10344.93, 90=15639, 99=21519, 99.9=30335, 99.99=35039] 
+2026-12-09 22:19:29:814 34 sec: 50000 operations; 1581.51 current ops/sec; [READ: Count=3252, Max=27135, Min=1206, Avg=9424.25, 90=14575, 99=19615, 99.9=25791, 99.99=27135] [CLEANUP: Count=16, Max=1, Min=0, Avg=0.44, 90=1, 99=1, 99.9=1, 99.99=1] [UPDATE: Count=3309, Max=28223, Min=1266, Avg=10021.12, 90=15343, 99=21295, 99.9=25631, 99.99=28223] 

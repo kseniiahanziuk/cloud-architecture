@@ -1,0 +1,115 @@
+2026-12-10T14:31:56+0000 ip-10-20-10-29.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-10T14:31:56+0000 ip-10-20-10-29.ec2.internal bootstrap.sh[2057]: kvstore-bootstrap: role=coordinator version=m3-v1 instance=i-001976c824480de93 ip=10.20.10.29
+2026-12-10T14:31:57+0000 ip-10-20-10-29.ec2.internal bootstrap.sh[2077]: kvstore-bootstrap: downloaded release m3-v1 sha256 30272e7812e253cb
+2026-12-10T14:31:57+0000 ip-10-20-10-29.ec2.internal useradd[2093]: new group: name=kvstore, GID=993
+2026-12-10T14:31:57+0000 ip-10-20-10-29.ec2.internal useradd[2093]: new user: name=kvstore, UID=993, GID=993, home=/home/kvstore, shell=/sbin/nologin, from=none
+2026-12-10T14:31:58+0000 ip-10-20-10-29.ec2.internal systemctl[2128]: Created symlink /etc/systemd/system/multi-user.target.wants/kvstore-node.service → /etc/systemd/system/kvstore-node.service.
+2026-12-10T14:31:58+0000 ip-10-20-10-29.ec2.internal bootstrap.sh[2155]: kvstore-install: started coordinator, release m3-v1
+2026-12-10T14:31:58+0000 ip-10-20-10-29.ec2.internal systemctl[2156]: Created symlink /etc/systemd/system/timers.target.wants/kvstore-status.timer → /etc/systemd/system/kvstore-status.timer.
+2026-12-10T14:31:58+0000 ip-10-20-10-29.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-10T14:31:58+0000 ip-10-20-10-29.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-10T14:31:58+0000 ip-10-20-10-29.ec2.internal systemd[1]: Started kvstore-node.service - kvstore coordinator.
+2026-12-10T14:31:58+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 14:31:58,731 INFO kvstore coordinator m3-v1 mode=sharded vnodes=128 port=8080 N=3 W=2 R=2
+2026-12-10T14:32:18+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 14:32:18,589 INFO kvstore.coordinator replica shard-a-1 (leader) of shard shard-a registered at http://10.20.10.118:8081; ring version 1, ownership {'shard-a': 1.0}
+2026-12-10T14:32:18+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 14:32:18,864 INFO kvstore.coordinator replica shard-b-1 (leader) of shard shard-b registered at http://10.20.11.102:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T14:32:36+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 14:32:36,379 INFO kvstore.coordinator replica shard-b-3 (follower) of shard shard-b registered at http://10.20.11.21:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T14:32:36+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 14:32:36,509 INFO kvstore.coordinator replica shard-a-3 (follower) of shard shard-a registered at http://10.20.10.121:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T14:32:36+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 14:32:36,963 INFO kvstore.coordinator replica shard-a-2 (follower) of shard shard-a registered at http://10.20.11.69:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T14:32:43+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 14:32:43,857 INFO kvstore.coordinator replica shard-b-2 (follower) of shard shard-b registered at http://10.20.10.234:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T14:48:05+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 14:48:05,806 INFO kvstore.coordinator table smoke_1796914085 registered
+2026-12-10T14:48:05+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 14:48:05,942 INFO kvstore.coordinator table smoke_1796914085 deleted
+2026-12-10T14:48:06+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 14:48:06,601 INFO kvstore.coordinator table demo registered
+2026-12-10T14:58:54+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 14:58:54,612 INFO kvstore.coordinator table outage registered
+2026-12-10T15:08:06+0000 ip-10-20-10-29.ec2.internal python3[2182]: 2026-12-10 15:08:06,522 INFO kvstore signal 15, shutting down
+2026-12-10T15:08:06+0000 ip-10-20-10-29.ec2.internal systemd[1]: Stopping kvstore-node.service - kvstore coordinator...
+2026-12-10T15:08:06+0000 ip-10-20-10-29.ec2.internal systemd[1]: kvstore-node.service: Deactivated successfully.
+2026-12-10T15:08:06+0000 ip-10-20-10-29.ec2.internal systemd[1]: Stopped kvstore-node.service - kvstore coordinator.
+2026-12-10T15:08:06+0000 ip-10-20-10-29.ec2.internal systemd[1]: kvstore-node.service: Consumed 4.642s CPU time.
+-- Boot 372973ece6de4924bb2670ff21169d97 --
+2026-12-10T15:08:22+0000 ip-10-20-10-29.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-10T15:08:22+0000 ip-10-20-10-29.ec2.internal bootstrap.sh[1948]: kvstore-bootstrap: role=coordinator version=m3-v1 instance=i-001976c824480de93 ip=10.20.10.29
+2026-12-10T15:08:23+0000 ip-10-20-10-29.ec2.internal bootstrap.sh[2025]: kvstore-install: started coordinator, release m3-v1
+2026-12-10T15:08:23+0000 ip-10-20-10-29.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-10T15:08:23+0000 ip-10-20-10-29.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-10T15:08:23+0000 ip-10-20-10-29.ec2.internal systemd[1]: Started kvstore-node.service - kvstore coordinator.
+2026-12-10T15:08:23+0000 ip-10-20-10-29.ec2.internal python3[2055]: 2026-12-10 15:08:23,999 INFO kvstore.catalog loaded 2 table(s) from /var/lib/kvstore/catalog.json
+2026-12-10T15:08:24+0000 ip-10-20-10-29.ec2.internal python3[2055]: 2026-12-10 15:08:23,999 INFO kvstore coordinator m3-v1 mode=sharded vnodes=128 port=8080 N=3 W=2 R=2
+2026-12-10T15:08:24+0000 ip-10-20-10-29.ec2.internal python3[2055]: 2026-12-10 15:08:24,747 INFO kvstore.coordinator replica shard-a-2 (follower) of shard shard-a registered at http://10.20.11.69:8081; ring version 1, ownership {'shard-a': 1.0}
+2026-12-10T15:08:24+0000 ip-10-20-10-29.ec2.internal python3[2055]: 2026-12-10 15:08:24,825 INFO kvstore.coordinator replica shard-b-3 (follower) of shard shard-b registered at http://10.20.11.21:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T15:08:25+0000 ip-10-20-10-29.ec2.internal python3[2055]: 2026-12-10 15:08:25,695 INFO kvstore.coordinator replica shard-a-1 (leader) of shard shard-a registered at http://10.20.10.118:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T15:08:29+0000 ip-10-20-10-29.ec2.internal python3[2055]: 2026-12-10 15:08:29,959 INFO kvstore.coordinator replica shard-a-3 (follower) of shard shard-a registered at http://10.20.10.121:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T15:08:32+0000 ip-10-20-10-29.ec2.internal python3[2055]: 2026-12-10 15:08:32,253 INFO kvstore.coordinator replica shard-b-2 (follower) of shard shard-b registered at http://10.20.10.234:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T15:09:41+0000 ip-10-20-10-29.ec2.internal python3[2055]: 2026-12-10 15:09:41,329 INFO kvstore.coordinator replica shard-b-1 (leader) of shard shard-b registered at http://10.20.11.102:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T15:13:54+0000 ip-10-20-10-29.ec2.internal systemd[1]: Stopping kvstore-node.service - kvstore coordinator...
+2026-12-10T15:13:54+0000 ip-10-20-10-29.ec2.internal python3[2055]: 2026-12-10 15:13:54,006 INFO kvstore signal 15, shutting down
+2026-12-10T15:13:54+0000 ip-10-20-10-29.ec2.internal systemd[1]: kvstore-node.service: Deactivated successfully.
+2026-12-10T15:13:54+0000 ip-10-20-10-29.ec2.internal systemd[1]: Stopped kvstore-node.service - kvstore coordinator.
+-- Boot 48f71bfc2504401ca725ecb53b4d4e46 --
+2026-12-10T15:17:13+0000 ip-10-20-10-29.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-10T15:17:13+0000 ip-10-20-10-29.ec2.internal bootstrap.sh[1946]: kvstore-bootstrap: role=coordinator version=m3-v1 instance=i-001976c824480de93 ip=10.20.10.29
+2026-12-10T15:17:14+0000 ip-10-20-10-29.ec2.internal bootstrap.sh[2023]: kvstore-install: started coordinator, release m3-v1
+2026-12-10T15:17:15+0000 ip-10-20-10-29.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-10T15:17:15+0000 ip-10-20-10-29.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-10T15:17:15+0000 ip-10-20-10-29.ec2.internal systemd[1]: Started kvstore-node.service - kvstore coordinator.
+2026-12-10T15:17:15+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:17:15,417 INFO kvstore.catalog loaded 2 table(s) from /var/lib/kvstore/catalog.json
+2026-12-10T15:17:15+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:17:15,418 INFO kvstore coordinator m3-v1 mode=sharded vnodes=128 port=8080 N=3 W=2 R=2
+2026-12-10T15:17:15+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:17:15,483 INFO kvstore.coordinator replica shard-a-3 (follower) of shard shard-a registered at http://10.20.10.121:8081; ring version 1, ownership {'shard-a': 1.0}
+2026-12-10T15:17:15+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:17:15,577 INFO kvstore.coordinator replica shard-b-3 (follower) of shard shard-b registered at http://10.20.11.21:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T15:17:16+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:17:16,066 INFO kvstore.coordinator replica shard-a-1 (leader) of shard shard-a registered at http://10.20.10.118:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T15:17:16+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:17:16,300 INFO kvstore.coordinator replica shard-b-1 (leader) of shard shard-b registered at http://10.20.11.102:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T15:17:16+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:17:16,427 INFO kvstore.coordinator replica shard-b-2 (follower) of shard shard-b registered at http://10.20.10.234:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T15:17:17+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:17:17,264 INFO kvstore.coordinator replica shard-a-2 (follower) of shard shard-a registered at http://10.20.11.69:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T15:20:12+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:20:12,092 INFO kvstore.coordinator table usertable registered
+2026-12-10T15:32:04+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:32:04,070 INFO kvstore.coordinator table usertable deleted
+2026-12-10T15:32:04+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:32:04,080 INFO kvstore.coordinator table usertable registered
+2026-12-10T15:35:58+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:35:58,955 INFO kvstore.coordinator table usertable deleted
+2026-12-10T15:35:58+0000 ip-10-20-10-29.ec2.internal python3[2053]: 2026-12-10 15:35:58,984 INFO kvstore.coordinator table usertable registered
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: ----------------------------------------
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: Exception occurred during processing of request from ('10.20.0.210', 33688)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: ----------------------------------------
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: Exception occurred during processing of request from ('10.20.0.210', 33620)----------------------------------------
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: Exception occurred during processing of request from
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:  ('10.20.0.210', 33630)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: Traceback (most recent call last):
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: Traceback (most recent call last):
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/socketserver.py", line 683, in process_request_thread
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.finish_request(request, client_address)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: Traceback (most recent call last):
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/socketserver.py", line 360, in finish_request
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.RequestHandlerClass(request, client_address, self)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/socketserver.py", line 747, in __init__
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.handle()
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/http/server.py", line 435, in handle
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.handle_one_request()
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/http/server.py", line 401, in handle_one_request
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.raw_requestline = self.rfile.readline(65537)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/socketserver.py", line 683, in process_request_thread
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.finish_request(request, client_address)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/socket.py", line 716, in readinto
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     return self._sock.recv_into(b)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: ConnectionResetError: [Errno 104] Connection reset by peer
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/socketserver.py", line 360, in finish_request
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.RequestHandlerClass(request, client_address, self)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/socketserver.py", line 683, in process_request_thread
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.finish_request(request, client_address)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: ----------------------------------------  File "/usr/lib64/python3.9/socketserver.py", line 747, in __init__
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.handle()
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/http/server.py", line 435, in handle
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.handle_one_request()
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/http/server.py", line 401, in handle_one_request
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.raw_requestline = self.rfile.readline(65537)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/socket.py", line 716, in readinto
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     return self._sock.recv_into(b)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: ConnectionResetError: [Errno 104] Connection reset by peer
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/socketserver.py", line 360, in finish_request
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.RequestHandlerClass(request, client_address, self)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/socketserver.py", line 747, in __init__
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.handle()
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: ----------------------------------------  File "/usr/lib64/python3.9/http/server.py", line 435, in handle
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.handle_one_request()
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/http/server.py", line 401, in handle_one_request
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     self.raw_requestline = self.rfile.readline(65537)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:   File "/usr/lib64/python3.9/socket.py", line 716, in readinto
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]:     return self._sock.recv_into(b)
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: ConnectionResetError: [Errno 104] Connection reset by peer
+2026-12-10T16:27:33+0000 ip-10-20-10-29.ec2.internal python3[2053]: ----------------------------------------

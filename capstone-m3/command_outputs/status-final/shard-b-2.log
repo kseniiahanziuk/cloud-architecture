@@ -1,0 +1,52 @@
+2026-12-10T14:32:30+0000 ip-10-20-10-234.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-10T14:32:32+0000 ip-10-20-10-234.ec2.internal bootstrap.sh[2058]: kvstore-bootstrap: role=shard version=m3-v1 instance=i-00f03eeeeeb5d1850 ip=10.20.10.234
+2026-12-10T14:32:37+0000 ip-10-20-10-234.ec2.internal bootstrap.sh[2077]: kvstore-bootstrap: downloaded release m3-v1 sha256 30272e7812e253cb
+2026-12-10T14:32:37+0000 ip-10-20-10-234.ec2.internal useradd[2093]: new group: name=kvstore, GID=993
+2026-12-10T14:32:37+0000 ip-10-20-10-234.ec2.internal useradd[2093]: new user: name=kvstore, UID=993, GID=993, home=/home/kvstore, shell=/sbin/nologin, from=none
+2026-12-10T14:32:39+0000 ip-10-20-10-234.ec2.internal systemctl[2128]: Created symlink /etc/systemd/system/multi-user.target.wants/kvstore-node.service → /etc/systemd/system/kvstore-node.service.
+2026-12-10T14:32:40+0000 ip-10-20-10-234.ec2.internal bootstrap.sh[2155]: kvstore-install: started shard-b-2, release m3-v1
+2026-12-10T14:32:40+0000 ip-10-20-10-234.ec2.internal systemctl[2156]: Created symlink /etc/systemd/system/timers.target.wants/kvstore-status.timer → /etc/systemd/system/kvstore-status.timer.
+2026-12-10T14:32:42+0000 ip-10-20-10-234.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-10T14:32:42+0000 ip-10-20-10-234.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-10T14:32:42+0000 ip-10-20-10-234.ec2.internal systemd[1]: kvstore-bootstrap.service: Consumed 1.195s CPU time.
+2026-12-10T14:32:42+0000 ip-10-20-10-234.ec2.internal systemd[1]: Started kvstore-node.service - kvstore shard.
+2026-12-10T14:32:42+0000 ip-10-20-10-234.ec2.internal python3[2182]: 2026-12-10 14:32:42,784 INFO kvstore.log /var/lib/kvstore/replication.log: 0 entries, 0 bytes, log id None
+2026-12-10T14:32:42+0000 ip-10-20-10-234.ec2.internal python3[2182]: 2026-12-10 14:32:42,784 INFO kvstore replica shard-b-2 (follower of shard-b) version m3-v1 port=8081 advertise=http://10.20.10.234:8081 leader=http://10.20.11.102:8081 coordinator=http://10.20.10.29:8080, log at version 0
+2026-12-10T14:32:42+0000 ip-10-20-10-234.ec2.internal python3[2182]: 2026-12-10 14:32:42,857 INFO kvstore.replica empty log: catching up to the leader's version 0 before registering
+2026-12-10T14:32:42+0000 ip-10-20-10-234.ec2.internal python3[2182]: 2026-12-10 14:32:42,857 INFO kvstore.replica caught up at version 0; registering with the coordinator
+2026-12-10T14:32:43+0000 ip-10-20-10-234.ec2.internal python3[2182]: 2026-12-10 14:32:43,858 INFO kvstore.replica registered with http://10.20.10.29:8080 as shard-b-2 (follower of shard-b)
+2026-12-10T14:32:43+0000 ip-10-20-10-234.ec2.internal python3[2182]: 2026-12-10 14:32:43,858 INFO kvstore.replica heartbeats to http://10.20.10.29:8080 succeed
+2026-12-10T15:02:56+0000 ip-10-20-10-234.ec2.internal python3[2182]: 2026-12-10 15:02:56,802 WARNING kvstore.replica cannot fetch from leader http://10.20.11.102:8081: leader of shard-b at http://10.20.11.102:8081 did not answer: ConnectionRefusedError: [Errno 111] Connection refused
+2026-12-10T15:08:07+0000 ip-10-20-10-234.ec2.internal python3[2182]: 2026-12-10 15:08:07,032 WARNING kvstore.replica cannot fetch from leader http://10.20.11.102:8081: leader of shard-b at http://10.20.11.102:8081 did not answer: ConnectionRefusedError: [Errno 111] Connection refused
+2026-12-10T15:08:07+0000 ip-10-20-10-234.ec2.internal python3[2182]: 2026-12-10 15:08:07,796 INFO kvstore signal 15, shutting down
+2026-12-10T15:08:07+0000 ip-10-20-10-234.ec2.internal systemd[1]: Stopping kvstore-node.service - kvstore shard...
+2026-12-10T15:08:08+0000 ip-10-20-10-234.ec2.internal systemd[1]: kvstore-node.service: Deactivated successfully.
+2026-12-10T15:08:08+0000 ip-10-20-10-234.ec2.internal systemd[1]: Stopped kvstore-node.service - kvstore shard.
+2026-12-10T15:08:08+0000 ip-10-20-10-234.ec2.internal systemd[1]: kvstore-node.service: Consumed 1.469s CPU time.
+-- Boot e90ed3c4a527423bbff7c729a56f0e71 --
+2026-12-10T15:08:30+0000 ip-10-20-10-234.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-10T15:08:30+0000 ip-10-20-10-234.ec2.internal bootstrap.sh[1945]: kvstore-bootstrap: role=shard version=m3-v1 instance=i-00f03eeeeeb5d1850 ip=10.20.10.234
+2026-12-10T15:08:31+0000 ip-10-20-10-234.ec2.internal bootstrap.sh[2021]: kvstore-install: started shard-b-2, release m3-v1
+2026-12-10T15:08:31+0000 ip-10-20-10-234.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-10T15:08:31+0000 ip-10-20-10-234.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-10T15:08:31+0000 ip-10-20-10-234.ec2.internal systemd[1]: Started kvstore-node.service - kvstore shard.
+2026-12-10T15:08:31+0000 ip-10-20-10-234.ec2.internal python3[2052]: 2026-12-10 15:08:31,796 INFO kvstore.log /var/lib/kvstore/replication.log: 302 entries, 42785 bytes, log id 00edbb09bd714f8bb210d4f80c6bf89f
+2026-12-10T15:08:31+0000 ip-10-20-10-234.ec2.internal python3[2052]: 2026-12-10 15:08:31,796 INFO kvstore replica shard-b-2 (follower of shard-b) version m3-v1 port=8081 advertise=http://10.20.10.234:8081 leader=http://10.20.11.102:8081 coordinator=http://10.20.10.29:8080, log at version 302
+2026-12-10T15:08:31+0000 ip-10-20-10-234.ec2.internal python3[2052]: 2026-12-10 15:08:31,803 WARNING kvstore.replica cannot fetch from leader http://10.20.11.102:8081: leader of shard-b at http://10.20.11.102:8081 did not answer: ConnectionRefusedError: [Errno 111] Connection refused
+2026-12-10T15:08:31+0000 ip-10-20-10-234.ec2.internal python3[2052]: 2026-12-10 15:08:31,805 INFO kvstore.replica registered with http://10.20.10.29:8080 as shard-b-2 (follower of shard-b)
+2026-12-10T15:08:31+0000 ip-10-20-10-234.ec2.internal python3[2052]: 2026-12-10 15:08:31,805 INFO kvstore.replica heartbeats to http://10.20.10.29:8080 succeed
+2026-12-10T15:13:54+0000 ip-10-20-10-234.ec2.internal python3[2052]: 2026-12-10 15:13:54,019 INFO kvstore signal 15, shutting down
+2026-12-10T15:13:54+0000 ip-10-20-10-234.ec2.internal systemd[1]: Stopping kvstore-node.service - kvstore shard...
+2026-12-10T15:13:54+0000 ip-10-20-10-234.ec2.internal systemd[1]: kvstore-node.service: Deactivated successfully.
+2026-12-10T15:13:54+0000 ip-10-20-10-234.ec2.internal systemd[1]: Stopped kvstore-node.service - kvstore shard.
+-- Boot d27cd6e931964a3db58d8b9c34f6bb39 --
+2026-12-10T15:17:14+0000 ip-10-20-10-234.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-10T15:17:14+0000 ip-10-20-10-234.ec2.internal bootstrap.sh[1948]: kvstore-bootstrap: role=shard version=m3-v1 instance=i-00f03eeeeeb5d1850 ip=10.20.10.234
+2026-12-10T15:17:15+0000 ip-10-20-10-234.ec2.internal bootstrap.sh[2026]: kvstore-install: started shard-b-2, release m3-v1
+2026-12-10T15:17:15+0000 ip-10-20-10-234.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-10T15:17:15+0000 ip-10-20-10-234.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-10T15:17:15+0000 ip-10-20-10-234.ec2.internal systemd[1]: Started kvstore-node.service - kvstore shard.
+2026-12-10T15:17:16+0000 ip-10-20-10-234.ec2.internal python3[2056]: 2026-12-10 15:17:16,117 INFO kvstore.log /var/lib/kvstore/replication.log: 302 entries, 42785 bytes, log id 00edbb09bd714f8bb210d4f80c6bf89f
+2026-12-10T15:17:16+0000 ip-10-20-10-234.ec2.internal python3[2056]: 2026-12-10 15:17:16,117 INFO kvstore replica shard-b-2 (follower of shard-b) version m3-v1 port=8081 advertise=http://10.20.10.234:8081 leader=http://10.20.11.102:8081 coordinator=http://10.20.10.29:8080, log at version 302
+2026-12-10T15:17:17+0000 ip-10-20-10-234.ec2.internal python3[2056]: 2026-12-10 15:17:17,127 INFO kvstore.replica registered with http://10.20.10.29:8080 as shard-b-2 (follower of shard-b)
+2026-12-10T15:17:17+0000 ip-10-20-10-234.ec2.internal python3[2056]: 2026-12-10 15:17:17,127 INFO kvstore.replica heartbeats to http://10.20.10.29:8080 succeed

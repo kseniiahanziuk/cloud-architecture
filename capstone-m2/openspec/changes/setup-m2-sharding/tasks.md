@@ -60,5 +60,5 @@
 
 - [x] 8.1 README: bring-up, verification, changes since M1
 - [ ] 8.2 AI critique of the architecture with 2–3 points accepted or refuted (`docs/m2/ai_critique.md`)
-- [ ] 8.3 ADR statuses from Proposed to Accepted after the AWS run; replace every TODO(verify)
+- [x] 8.3 Check every claim marked for verification after the AWS run (the ADRs carry no status field)
 - [ ] 8.4 Archive the OpenSpec change

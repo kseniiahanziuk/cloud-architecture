@@ -1,0 +1,13 @@
+Command line: -t -db capstone.ycsb.KvStoreClient -P /opt/kvstore/current/bench/workloada -p kv.url=http://10.20.10.51:8080 -p recordcount=20000 -p operationcount=50000 -threads 2 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+2026-12-09 22:24:19:380 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-09 22:24:29:380 10 sec: 8893 operations; 889.3 current ops/sec; est completion in 47 seconds [READ: Count=4416, Max=208639, Min=1070, Avg=2102.99, 90=2659, 99=8623, 99.9=13223, 99.99=208639] [UPDATE: Count=4493, Max=146943, Min=1179, Avg=2207.15, 90=2719, 99=9647, 99.9=14983, 99.99=146943] 
+2026-12-09 22:24:39:380 20 sec: 21153 operations; 1226 current ops/sec; est completion in 28 seconds [READ: Count=6189, Max=12975, Min=996, Avg=1578.52, 90=1894, 99=2473, 99.9=7203, 99.99=9807] [UPDATE: Count=6055, Max=13367, Min=1069, Avg=1670.14, 90=2001, 99=2641, 99.9=8655, 99.99=11751] 
+2026-12-09 22:24:49:379 30 sec: 34042 operations; 1288.9 current ops/sec; est completion in 15 seconds [READ: Count=6391, Max=10175, Min=990, Avg=1502.18, 90=1810, 99=2171, 99.9=3165, 99.99=10007] [UPDATE: Count=6499, Max=7495, Min=1040, Avg=1589.7, 90=1899, 99=2301, 99.9=3361, 99.99=5091] 
+2026-12-09 22:24:59:379 40 sec: 47134 operations; 1309.2 current ops/sec; est completion in 3 second [READ: Count=6570, Max=3637, Min=992, Avg=1484.33, 90=1772, 99=2067, 99.9=2519, 99.99=3427] [UPDATE: Count=6521, Max=9407, Min=1052, Avg=1560.91, 90=1852, 99=2241, 99.9=3073, 99.99=6511] 
+2026-12-09 22:25:03:264 43 sec: 50000 operations; 737.71 current ops/sec; [READ: Count=1426, Max=63711, Min=988, Avg=2568.16, 90=3445, 99=19183, 99.9=60191, 99.99=63711] [CLEANUP: Count=2, Max=1, Min=0, Avg=0.5, 90=1, 99=1, 99.9=1, 99.99=1] [UPDATE: Count=1440, Max=101503, Min=1068, Avg=2749.8, 90=3961, 99=21935, 99.9=72575, 99.99=101503] 

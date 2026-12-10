@@ -1,0 +1,1 @@
+201 version 302 {"key": {"id": "k000"}, "attributes": {"value": "other-shard"}}

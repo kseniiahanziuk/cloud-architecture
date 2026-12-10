@@ -426,7 +426,7 @@ curl -s "$C/cluster/shards/shard-a/divergence" | python3 -m json.tool | head -n 
    | `out/compare.md` | вставити в `capstone-m3/bench/results.md`, розділ Comparison |
    | скріншоти | `capstone-m3/images/` |
 
-4. Заповніть колонку Result у `capstone-m3/docs/m3/aws_checks.md` і розділи з `TODO` у `capstone-m3/bench/results.md`.
+4. Заповніть колонку Result у `capstone-m3/docs/m3/aws_checks.md` і незаповнені розділи в `capstone-m3/bench/results.md`.
 
 ---
 

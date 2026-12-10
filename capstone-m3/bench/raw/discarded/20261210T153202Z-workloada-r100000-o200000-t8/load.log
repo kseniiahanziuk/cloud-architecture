@@ -1,0 +1,30 @@
+Command line: -load -db capstone.ycsb.KvStoreClient -P /opt/kvstore/current/bench/workloada -p kv.url=http://10.20.10.29:8080 -p recordcount=100000 -p operationcount=200000 -threads 8 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+2026-12-10 15:32:04:435 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-10 15:32:14:436 10 sec: 5830 operations; 582.77 current ops/sec; est completion in 2 minutes [INSERT: Count=5830, Max=203391, Min=6800, Avg=13197.2, 90=18383, 99=29551, 99.9=190975, 99.99=201215] 
+2026-12-10 15:32:24:432 20 sec: 12800 operations; 697.28 current ops/sec; est completion in 2 minutes [INSERT: Count=6970, Max=33215, Min=6464, Avg=11463.77, 90=15623, 99=19839, 99.9=24975, 99.99=28927] 
+2026-12-10 15:32:34:432 30 sec: 19836 operations; 703.6 current ops/sec; est completion in 2 minutes [INSERT: Count=7036, Max=27487, Min=6336, Avg=11358.78, 90=15575, 99=19951, 99.9=23215, 99.99=24895] 
+2026-12-10 15:32:44:432 40 sec: 26631 operations; 679.5 current ops/sec; est completion in 1 minute [INSERT: Count=6795, Max=84159, Min=6240, Avg=11766.35, 90=16183, 99=22143, 99.9=76671, 99.99=82303] 
+2026-12-10 15:32:54:432 50 sec: 33618 operations; 698.7 current ops/sec; est completion in 1 minute [INSERT: Count=6987, Max=35903, Min=6152, Avg=11441.7, 90=15591, 99=21135, 99.9=30239, 99.99=35839] 
+2026-12-10 15:33:04:432 60 sec: 39491 operations; 587.3 current ops/sec; est completion in 1 minute [INSERT: Count=5873, Max=150015, Min=5760, Avg=13607.1, 90=18367, 99=58815, 99.9=116159, 99.99=147839] 
+2026-12-10 15:33:14:433 70 sec: 46352 operations; 686.1 current ops/sec; est completion in 1 minute [INSERT: Count=6861, Max=76479, Min=6016, Avg=11654.02, 90=15927, 99=20703, 99.9=41951, 99.99=69759] 
+2026-12-10 15:33:24:432 80 sec: 53003 operations; 665.1 current ops/sec; est completion in 1 minute [INSERT: Count=6651, Max=111551, Min=6480, Avg=12017.14, 90=16231, 99=25919, 99.9=102847, 99.99=108543] 
+2026-12-10 15:33:34:432 90 sec: 59926 operations; 692.3 current ops/sec; est completion in 1 minute [INSERT: Count=6923, Max=44767, Min=6488, Avg=11546.35, 90=15967, 99=20831, 99.9=35423, 99.99=42911] 
+2026-12-10 15:33:44:432 100 sec: 66853 operations; 692.7 current ops/sec; est completion in 50 seconds [INSERT: Count=6927, Max=44511, Min=6200, Avg=11536.18, 90=15871, 99=20607, 99.9=39263, 99.99=42719] 
+2026-12-10 15:33:54:432 110 sec: 73657 operations; 680.4 current ops/sec; est completion in 40 seconds [INSERT: Count=6804, Max=133887, Min=5956, Avg=11753.63, 90=15943, 99=22063, 99.9=104895, 99.99=133759] 
+2026-12-10 15:34:04:432 120 sec: 79205 operations; 554.8 current ops/sec; est completion in 32 seconds [INSERT: Count=5548, Max=158591, Min=6464, Avg=14409.09, 90=19407, 99=74495, 99.9=134911, 99.99=151167] 
+2026-12-10 15:34:14:432 130 sec: 86050 operations; 684.5 current ops/sec; est completion in 22 seconds [INSERT: Count=6847, Max=47647, Min=6452, Avg=11685.13, 90=15895, 99=21551, 99.9=43839, 99.99=47583] 
+2026-12-10 15:34:24:432 140 sec: 92924 operations; 687.4 current ops/sec; est completion in 11 seconds [INSERT: Count=6872, Max=75327, Min=6412, Avg=11632.32, 90=15887, 99=20815, 99.9=51871, 99.99=75007] 
+2026-12-10 15:34:34:433 150 sec: 99652 operations; 672.8 current ops/sec; est completion in 1 second [CLEANUP: Count=1, Max=4, Min=4, Avg=4, 90=4, 99=4, 99.9=4, 99.99=4] [INSERT: Count=6728, Max=167039, Min=6384, Avg=11843.48, 90=15855, 99=25967, 99.9=156031, 99.99=164223] 
+2026-12-10 15:34:35:385 150 sec: 100000 operations; 365.16 current ops/sec; [CLEANUP: Count=7, Max=1, Min=0, Avg=0.71, 90=1, 99=1, 99.9=1, 99.99=1] [INSERT: Count=348, Max=185855, Min=6832, Avg=12444.94, 90=12191, 99=178047, 99.9=185855, 99.99=185855] 

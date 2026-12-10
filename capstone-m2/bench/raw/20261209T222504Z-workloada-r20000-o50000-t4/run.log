@@ -1,0 +1,14 @@
+Command line: -t -db capstone.ycsb.KvStoreClient -P /opt/kvstore/current/bench/workloada -p kv.url=http://10.20.10.51:8080 -p recordcount=20000 -p operationcount=50000 -threads 4 -s
+YCSB Client 0.17.0
+
+Loading workload...
+Starting test.
+2026-12-09 22:25:26:097 0 sec: 0 operations; est completion in 0 second 
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+2026-12-09 22:25:36:098 10 sec: 13383 operations; 1338.3 current ops/sec; est completion in 28 seconds [READ: Count=6646, Max=203263, Min=1152, Avg=2835.31, 90=3471, 99=10447, 99.9=18959, 99.99=203007] [UPDATE: Count=6768, Max=134399, Min=1251, Avg=2927.22, 90=3755, 99=10751, 99.9=19679, 99.99=21935] 
+2026-12-09 22:25:46:097 20 sec: 28596 operations; 1521.3 current ops/sec; est completion in 15 seconds [READ: Count=7638, Max=31215, Min=1149, Avg=2537.36, 90=3159, 99=9087, 99.9=16831, 99.99=24127] [UPDATE: Count=7547, Max=47071, Min=1232, Avg=2696.44, 90=3375, 99=9679, 99.9=15527, 99.99=30479] 
+2026-12-09 22:25:56:097 30 sec: 45176 operations; 1658 current ops/sec; est completion in 4 second [READ: Count=8260, Max=8415, Min=1098, Avg=2336.84, 90=3049, 99=3927, 99.9=5747, 99.99=7595] [UPDATE: Count=8321, Max=7811, Min=1137, Avg=2476.17, 90=3211, 99=4115, 99.9=5483, 99.99=7207] 
+2026-12-09 22:25:59:043 32 sec: 50000 operations; 1638.03 current ops/sec; [READ: Count=2441, Max=5395, Min=1006, Avg=2312.36, 90=3059, 99=3915, 99.9=4779, 99.99=5395] [CLEANUP: Count=4, Max=1, Min=0, Avg=0.5, 90=1, 99=1, 99.9=1, 99.99=1] [UPDATE: Count=2379, Max=5071, Min=1159, Avg=2441.13, 90=3221, 99=4077, 99.9=5043, 99.99=5071] 
