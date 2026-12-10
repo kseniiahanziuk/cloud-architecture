@@ -35,7 +35,8 @@ if [ "$MODE" = sharded ]; then
   done
 fi
 sleep 2
-curl -s "$C/health" | head -c 300; echo
+curl -s "$C/health" | head -c 300 || true   # head closes the pipe early; must not end the script (set -e, pipefail)
+echo
 echo "running ($MODE). data and logs: $DIR"
 echo "smoke test: capstone-m3/scripts/smoke_test.sh $C     status: python3 capstone-m3/scripts/kvctl.py --url $C status"
 wait
