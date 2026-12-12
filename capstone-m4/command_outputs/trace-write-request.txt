@@ -1,0 +1,10 @@
+HTTP/1.1 201 Created
+Server: kvstore 
+Date: Fri, 11 Dec 2026 19:01:54 GMT
+Content-Type: application/json
+X-Kv-Version: 889
+X-Kv-Timestamp: 1797015714298.0
+X-Trace-Id: m4-write-1
+Content-Length: 57
+
+{"key":{"id":"trace-k1"},"attributes":{"value":"traced"}}

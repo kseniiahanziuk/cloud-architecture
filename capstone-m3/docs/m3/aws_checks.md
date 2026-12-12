@@ -1,8 +1,5 @@
 # M3: checks on AWS
 
-Run on 2026-12-10 in the Learner Lab, us-east-1, release `m3-v1`, following `docs/m3/aws_guide_uk.md`
-(check numbers below match its sections). Raw output: `command_outputs/`; screenshots: `images/`.
-
 ## Deployment attempts
 
 | Attempt | What happened | Fix |

@@ -1,0 +1,4 @@
+writer B, X-Kv-Timestamp 1797017667114:        201  X-Kv-Version 9770  X-Kv-Timestamp 1797017667114.0
+writer A, X-Kv-Timestamp 1797017662114: 200  X-Kv-Conflict lost  winner {"key": {"id": "k-lww"}, "attributes": {"value": "B (timestamp now)"}}
+read: 200 'B (timestamp now)'  X-Kv-Version 9770  X-Kv-Timestamp 1797017667114.0
+LWW: the later timestamp won

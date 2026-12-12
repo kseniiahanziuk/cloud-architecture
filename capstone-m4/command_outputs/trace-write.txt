@@ -1,0 +1,6 @@
+trace m4-write-1: 3 lines on 2 node(s); started 2026-12-11T19:01:54 UTC
+   start of each request or call, relative to the first one
++    0.0 ms  coordinator  served  PUT /tables/demo/items/trace-k1 -> 201 in 8.43 ms
++    0.2 ms  coordinator  called  shard-b-1: POST /internal/put -> 200 in 7.9 ms
++    1.6 ms  shard-b-1    served  POST /internal/put -> 200 in 6.07 ms
+Offsets between different nodes depend on their clocks (NTP keeps them within a few milliseconds).

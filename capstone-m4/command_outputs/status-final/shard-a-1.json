@@ -1,0 +1,71 @@
+{
+ "node": "shard-a-1",
+ "role": "shard",
+ "version": "m4-v1",
+ "instance_id": "i-036349c966f46cdb3",
+ "private_ip": "10.20.10.58",
+ "reported_at": 1797019901,
+ "python_version": "3.9.25",
+ "java": null,
+ "healthy": true,
+ "health": {
+  "status": "ok",
+  "role": "shard",
+  "shard_id": "shard-a",
+  "replica_id": "shard-a-1",
+  "replica_role": "leader",
+  "version": "m4-v1",
+  "python_version": "3.9.25",
+  "uptime_seconds": 7488.5,
+  "registered": true,
+  "coordinator_url": "http://10.20.10.102:8080",
+  "advertise_url": "http://10.20.10.58:8081",
+  "last_heartbeat": 1797019896.3210106,
+  "tables": {
+   "demo": 152,
+   "agent_notes": 1
+  },
+  "items": 153,
+  "replication": {
+   "shard_id": "shard-a",
+   "replica_id": "shard-a-1",
+   "role": "leader",
+   "last_version": 10033,
+   "log_id": "265c868848c44f23a6bce9320143db6d",
+   "log_bytes": 1706192,
+   "ready": true,
+   "reads_served": 2635,
+   "entries_received": 0,
+   "quorum": {
+    "n": 3,
+    "w": 2,
+    "r": 2,
+    "r_plus_w_gt_n": true
+   },
+   "follower_positions": {
+    "shard-a-2": 10033,
+    "shard-a-3": 10033
+   },
+   "follower_lag": {
+    "shard-a-2": 0,
+    "shard-a-3": 0
+   },
+   "follower_lag_seconds": {
+    "shard-a-2": 0.0,
+    "shard-a-3": 0.0
+   },
+   "follower_seconds_since_fetch": {
+    "shard-a-2": 2.4,
+    "shard-a-3": 2.4
+   },
+   "hlc": [
+    1797019808764,
+    0
+   ],
+   "writes_confirmed": 10033,
+   "writes_unconfirmed": 0
+  }
+ },
+ "monitor": null,
+ "gateway": null
+}

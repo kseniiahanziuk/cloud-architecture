@@ -1,0 +1,924 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Capstone M4 application: coordinator and two shards of three replicas each in the private
+  subnets, and a benchmark/operator host in a public subnet that also runs the metrics monitor
+  and the agent gateway. M4 adds a CloudWatch dashboard, 14 alarms and an SNS e-mail topic;
+  the instances and the launch template are the same as in M3 (no replacement, logs kept).
+
+Parameters:
+  AppVersion:
+    Type: String
+    Default: none
+    AllowedPattern: "^[A-Za-z0-9._-]{1,64}$"
+    Description: Release to run (git SHA or a name like m3-v1); deploy.sh sets it. Nodes download releases/<AppVersion>/release.tar.gz.
+  AmiId:
+    Type: AWS::EC2::Image::Id
+    Description: >
+      Amazon Linux 2023 x86_64 AMI. Pinned on purpose: a new AMI ID changes the launch template and
+      replaces every instance (and a replaced replica loses its log). deploy.sh resolves
+      /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 when the stack is created
+      and keeps the previous value on updates.
+  NodeInstanceType:
+    Type: String
+    Default: t3.micro
+    AllowedValues: [t3.micro, t3.small]
+  BenchInstanceType:
+    Type: String
+    Default: t3.small
+    AllowedValues: [t3.micro, t3.small, t3.medium]
+  BenchEnabled:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: The bench host is the only way into the VPC (Session Manager); disable it to save cost.
+  VnodeCount:
+    Type: Number
+    Default: 128
+    MinValue: 1
+    MaxValue: 1024
+    Description: Virtual nodes per shard (ADR 0005). Changing it moves keys between shards.
+  WriteQuorum:
+    Type: Number
+    Default: 2
+    MinValue: 1
+    MaxValue: 3
+    Description: W (ADR 0009). Nodes refuse to start unless R + W > 3. A change only updates tags; deploy.sh reboots the nodes.
+  ReadQuorum:
+    Type: Number
+    Default: 2
+    MinValue: 1
+    MaxValue: 3
+    Description: R (ADR 0009). Nodes refuse to start unless R + W > 3.
+
+  # ---------- M4: monitoring and agent access ----------
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: E-mail for alarm notifications (confirm the subscription from the inbox). Empty = no e-mail.
+  AgentCidr:
+    Type: String
+    Default: ""
+    AllowedPattern: "^$|^([0-9]{1,3}\\.){3}[0-9]{1,3}/(3[0-2]|[12]?[0-9])$"
+    Description: Who may reach the agent gateway on the bench host (TCP 8090), e.g. 203.0.113.7/32. Empty = nobody.
+  MetricNamespace:
+    Type: String
+    Default: CapstoneKV
+    Description: CloudWatch namespace the monitor writes to (fixed in deploy/install.sh; change both together).
+  ReadP99ThresholdMs:
+    Type: Number
+    Default: 100
+    Description: Alarm when the coordinator's read p99 is above this for 3 minutes in a row (ADR 0014).
+  WriteP99ThresholdMs:
+    Type: Number
+    Default: 150
+    Description: Alarm when the coordinator's write p99 is above this for 3 minutes in a row (ADR 0014).
+  LagThresholdSeconds:
+    Type: Number
+    Default: 5
+    Description: Alarm when a follower is this many seconds behind its leader for 2 minutes (ADR 0014).
+  ErrorRateThresholdPercent:
+    Type: Number
+    Default: 1
+    Description: Alarm when more than this share of item requests got a 5xx in two 5-minute windows (ADR 0014).
+
+Conditions:
+  WithBench: !Equals [!Ref BenchEnabled, "true"]
+  WithAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+  WithAgentAccess: !And [!Condition WithBench, !Not [!Equals [!Ref AgentCidr, ""]]]
+
+Resources:
+  # ---------- security groups ----------
+  BenchSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: capstone bench host - no inbound, Session Manager only
+      VpcId: !ImportValue capstone-VpcId
+      Tags:
+        - { Key: Name, Value: capstone-sg-bench }
+
+  CoordinatorSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: capstone coordinator - API from bench host, heartbeats from shards
+      VpcId: !ImportValue capstone-VpcId
+      Tags:
+        - { Key: Name, Value: capstone-sg-coordinator }
+
+  ShardSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: capstone replicas - internal API from the coordinator, replication between replicas
+      VpcId: !ImportValue capstone-VpcId
+      Tags:
+        - { Key: Name, Value: capstone-sg-shard }
+
+  CoordinatorFromBench:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref CoordinatorSecurityGroup
+      SourceSecurityGroupId: !Ref BenchSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8080
+      ToPort: 8080
+      Description: public API from the bench host (YCSB, curl, kvctl.py)
+
+  CoordinatorFromShards:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref CoordinatorSecurityGroup
+      SourceSecurityGroupId: !Ref ShardSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8080
+      ToPort: 8080
+      Description: replica registration and heartbeats
+
+  ShardFromCoordinator:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref ShardSecurityGroup
+      SourceSecurityGroupId: !Ref CoordinatorSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8081
+      ToPort: 8081
+      Description: record operations and quorum reads from the coordinator
+
+  BenchFromAgents:
+    Type: AWS::EC2::SecurityGroupIngress
+    Condition: WithAgentAccess
+    Properties:
+      GroupId: !Ref BenchSecurityGroup
+      CidrIp: !Ref AgentCidr
+      IpProtocol: tcp
+      FromPort: 8090
+      ToPort: 8090
+      Description: agent gateway for the MCP server on the operator laptop (M4)
+
+  ShardFromShards:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref ShardSecurityGroup
+      SourceSecurityGroupId: !Ref ShardSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8081
+      ToPort: 8081
+      Description: followers pull the replication log of their leader (M3)
+
+  # ---------- one launch template for every node ----------
+  NodeLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: !Sub ${AWS::StackName}-node
+      LaunchTemplateData:
+        ImageId: !Ref AmiId
+        IamInstanceProfile:
+          Name: LabInstanceProfile
+        # T3 defaults to "unlimited": bursting past the baseline is billed extra and would
+        # draw on the lab budget. "standard" caps the cost; an instance out of credits is
+        # held at its baseline CPU instead (10 % per vCPU on t3.micro), visible in Monitoring.
+        CreditSpecification:
+          CpuCredits: standard
+        MetadataOptions:
+          HttpTokens: required          # IMDSv2 only
+          HttpPutResponseHopLimit: 1
+          InstanceMetadataTags: enabled # the node reads KvRole, KvVersion... from here
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs: { VolumeSize: 8, VolumeType: gp3, DeleteOnTermination: true }
+        TagSpecifications:
+          - ResourceType: volume
+            Tags:
+              - { Key: project, Value: capstone }
+        # Static on purpose: cloud-init runs user data once per instance, so anything
+        # that changes between deploys comes from tags and from the release archive.
+        UserData:
+          Fn::Base64: |
+            #!/bin/bash
+            set -euo pipefail
+            install -d -m 0755 /opt/kvstore/releases /etc/kvstore
+            cat > /opt/kvstore/bootstrap.sh <<'BOOT'
+            #!/bin/bash
+            # Runs on every boot (kvstore-bootstrap.service): read tags, fetch the
+            # release named by KvVersion from S3, hand over to its deploy/install.sh.
+            set -uo pipefail
+            say() { echo "kvstore-bootstrap: $*" | tee /dev/console; }
+            TOKEN=""
+            for i in $(seq 1 30); do
+              TOKEN=$(curl -sf -X PUT -H "X-aws-ec2-metadata-token-ttl-seconds: 600" \
+                http://169.254.169.254/latest/api/token) && [ -n "$TOKEN" ] && break
+              sleep 2
+            done
+            md()  { curl -sf -H "X-aws-ec2-metadata-token: $TOKEN" "http://169.254.169.254/latest/meta-data/$1"; }
+            tag() { md "tags/instance/$1" 2>/dev/null || true; }
+            ROLE=$(tag KvRole); VERSION=$(tag KvVersion); BUCKET=$(tag KvBucket)
+            SHARD_ID=$(tag KvShardId); COORDINATOR_URL=$(tag KvCoordinatorUrl); VNODES=$(tag KvVnodes)
+            REPLICA_ID=$(tag KvReplicaId); REPLICA_ROLE=$(tag KvReplicaRole); LEADER_URL=$(tag KvLeaderUrl)
+            N=$(tag KvReplicationFactor); W=$(tag KvWriteQuorum); R=$(tag KvReadQuorum)
+            REGION=$(md placement/region); PRIVATE_IP=$(md local-ipv4); INSTANCE_ID=$(md instance-id)
+            if [ -z "$ROLE" ] || [ -z "$VERSION" ] || [ -z "$BUCKET" ]; then
+              say "missing tags: role='$ROLE' version='$VERSION' bucket='$BUCKET' (instance metadata tags enabled?)"
+              exit 1
+            fi
+            say "role=$ROLE version=$VERSION instance=$INSTANCE_ID ip=$PRIVATE_IP"
+            REL=/opt/kvstore/releases/$VERSION
+            if [ ! -f "$REL/.complete" ]; then
+              TMP=$(mktemp)
+              for i in $(seq 1 60); do
+                aws s3 cp --only-show-errors --region "$REGION" \
+                  "s3://$BUCKET/releases/$VERSION/release.tar.gz" "$TMP" && break
+                say "release $VERSION not available yet (attempt $i/60), retrying in 10 s"
+                sleep 10
+                [ "$i" = 60 ] && { say "giving up on s3://$BUCKET/releases/$VERSION/release.tar.gz"; exit 1; }
+              done
+              say "downloaded release $VERSION sha256 $(sha256sum "$TMP" | cut -c1-16)"
+              rm -rf "$REL" && mkdir -p "$REL" && tar --no-same-owner -xzf "$TMP" -C "$REL" && rm -f "$TMP"
+              chmod -R a+rX "$REL"   # the node runs as user kvstore
+              touch "$REL/.complete"
+            fi
+            ln -sfn "$REL" /opt/kvstore/current
+            touch "$REL"   # newest by mtime, so a rollback target is never cleaned up
+            ls -1dt /opt/kvstore/releases/*/ | tail -n +4 | xargs -r rm -rf   # keep the 3 newest
+            NAME=$ROLE; [ "$ROLE" = shard ] && NAME=${REPLICA_ID:-$SHARD_ID}
+            cat > /etc/kvstore/node.env <<ENV
+            KV_ROLE=$ROLE
+            KV_NODE_NAME=$NAME
+            KV_VERSION=$VERSION
+            KV_BUCKET=$BUCKET
+            KV_REGION=$REGION
+            KV_PRIVATE_IP=$PRIVATE_IP
+            KV_INSTANCE_ID=$INSTANCE_ID
+            KV_SHARD_ID=$SHARD_ID
+            KV_COORDINATOR_URL=$COORDINATOR_URL
+            KV_VNODES=${VNODES:-128}
+            KV_REPLICA_ID=$REPLICA_ID
+            KV_REPLICA_ROLE=$REPLICA_ROLE
+            KV_LEADER_URL=$LEADER_URL
+            KV_REPLICATION_FACTOR=${N:-3}
+            KV_WRITE_QUORUM=${W:-2}
+            KV_READ_QUORUM=${R:-2}
+            ENV
+            chmod 0644 /etc/kvstore/node.env
+            exec "$REL/deploy/install.sh"
+            BOOT
+            chmod 0755 /opt/kvstore/bootstrap.sh
+            cat > /etc/systemd/system/kvstore-bootstrap.service <<'UNIT'
+            [Unit]
+            Description=kvstore bootstrap (download release named by the KvVersion tag)
+            Wants=network-online.target
+            After=network-online.target
+            [Service]
+            Type=oneshot
+            ExecStart=/opt/kvstore/bootstrap.sh
+            TimeoutStartSec=900
+            [Install]
+            WantedBy=multi-user.target
+            UNIT
+            systemctl daemon-reload
+            systemctl enable kvstore-bootstrap.service
+            systemctl start --no-block kvstore-bootstrap.service
+
+  # ---------- instances ----------
+  # Placement (design.md): every shard has replicas in both private subnets (two AZs), and the
+  # two leaders are in different AZs. One AZ down leaves each shard with at least one replica.
+  Coordinator:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref NodeInstanceType
+      SubnetId: !ImportValue capstone-PrivateSubnetA
+      SecurityGroupIds: [!Ref CoordinatorSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-coordinator }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: coordinator }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvVnodes, Value: !Ref VnodeCount }
+        - { Key: KvReplicationFactor, Value: "3" }
+        - { Key: KvWriteQuorum, Value: !Ref WriteQuorum }
+        - { Key: KvReadQuorum, Value: !Ref ReadQuorum }
+
+  ShardA1:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref NodeInstanceType
+      SubnetId: !ImportValue capstone-PrivateSubnetA
+      SecurityGroupIds: [!Ref ShardSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-shard-a-1 }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: shard }
+        - { Key: KvShardId, Value: shard-a }
+        - { Key: KvReplicaId, Value: shard-a-1 }
+        - { Key: KvReplicaRole, Value: leader }
+        - { Key: KvReplicationFactor, Value: "3" }
+        - { Key: KvWriteQuorum, Value: !Ref WriteQuorum }
+        - { Key: KvReadQuorum, Value: !Ref ReadQuorum }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvCoordinatorUrl, Value: !Sub "http://${Coordinator.PrivateIp}:8080" }
+
+  ShardA2:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref NodeInstanceType
+      SubnetId: !ImportValue capstone-PrivateSubnetB
+      SecurityGroupIds: [!Ref ShardSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-shard-a-2 }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: shard }
+        - { Key: KvShardId, Value: shard-a }
+        - { Key: KvReplicaId, Value: shard-a-2 }
+        - { Key: KvReplicaRole, Value: follower }
+        - { Key: KvLeaderUrl, Value: !Sub "http://${ShardA1.PrivateIp}:8081" }
+        - { Key: KvReplicationFactor, Value: "3" }
+        - { Key: KvWriteQuorum, Value: !Ref WriteQuorum }
+        - { Key: KvReadQuorum, Value: !Ref ReadQuorum }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvCoordinatorUrl, Value: !Sub "http://${Coordinator.PrivateIp}:8080" }
+
+  ShardA3:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref NodeInstanceType
+      SubnetId: !ImportValue capstone-PrivateSubnetA
+      SecurityGroupIds: [!Ref ShardSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-shard-a-3 }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: shard }
+        - { Key: KvShardId, Value: shard-a }
+        - { Key: KvReplicaId, Value: shard-a-3 }
+        - { Key: KvReplicaRole, Value: follower }
+        - { Key: KvLeaderUrl, Value: !Sub "http://${ShardA1.PrivateIp}:8081" }
+        - { Key: KvReplicationFactor, Value: "3" }
+        - { Key: KvWriteQuorum, Value: !Ref WriteQuorum }
+        - { Key: KvReadQuorum, Value: !Ref ReadQuorum }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvCoordinatorUrl, Value: !Sub "http://${Coordinator.PrivateIp}:8080" }
+
+  ShardB1:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref NodeInstanceType
+      SubnetId: !ImportValue capstone-PrivateSubnetB
+      SecurityGroupIds: [!Ref ShardSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-shard-b-1 }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: shard }
+        - { Key: KvShardId, Value: shard-b }
+        - { Key: KvReplicaId, Value: shard-b-1 }
+        - { Key: KvReplicaRole, Value: leader }
+        - { Key: KvReplicationFactor, Value: "3" }
+        - { Key: KvWriteQuorum, Value: !Ref WriteQuorum }
+        - { Key: KvReadQuorum, Value: !Ref ReadQuorum }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvCoordinatorUrl, Value: !Sub "http://${Coordinator.PrivateIp}:8080" }
+
+  ShardB2:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref NodeInstanceType
+      SubnetId: !ImportValue capstone-PrivateSubnetA
+      SecurityGroupIds: [!Ref ShardSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-shard-b-2 }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: shard }
+        - { Key: KvShardId, Value: shard-b }
+        - { Key: KvReplicaId, Value: shard-b-2 }
+        - { Key: KvReplicaRole, Value: follower }
+        - { Key: KvLeaderUrl, Value: !Sub "http://${ShardB1.PrivateIp}:8081" }
+        - { Key: KvReplicationFactor, Value: "3" }
+        - { Key: KvWriteQuorum, Value: !Ref WriteQuorum }
+        - { Key: KvReadQuorum, Value: !Ref ReadQuorum }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvCoordinatorUrl, Value: !Sub "http://${Coordinator.PrivateIp}:8080" }
+
+  ShardB3:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref NodeInstanceType
+      SubnetId: !ImportValue capstone-PrivateSubnetB
+      SecurityGroupIds: [!Ref ShardSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-shard-b-3 }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: shard }
+        - { Key: KvShardId, Value: shard-b }
+        - { Key: KvReplicaId, Value: shard-b-3 }
+        - { Key: KvReplicaRole, Value: follower }
+        - { Key: KvLeaderUrl, Value: !Sub "http://${ShardB1.PrivateIp}:8081" }
+        - { Key: KvReplicationFactor, Value: "3" }
+        - { Key: KvWriteQuorum, Value: !Ref WriteQuorum }
+        - { Key: KvReadQuorum, Value: !Ref ReadQuorum }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvCoordinatorUrl, Value: !Sub "http://${Coordinator.PrivateIp}:8080" }
+
+  Bench:
+    Type: AWS::EC2::Instance
+    Condition: WithBench
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NodeLaunchTemplate
+        Version: !GetAtt NodeLaunchTemplate.LatestVersionNumber
+      InstanceType: !Ref BenchInstanceType
+      SubnetId: !ImportValue capstone-PublicSubnetA
+      SecurityGroupIds: [!Ref BenchSecurityGroup]
+      Tags:
+        - { Key: Name, Value: capstone-bench }
+        - { Key: project, Value: capstone }
+        - { Key: KvRole, Value: bench }
+        - { Key: KvVersion, Value: !Ref AppVersion }
+        - { Key: KvBucket, Value: !ImportValue capstone-ArtifactBucket }
+        - { Key: KvCoordinatorUrl, Value: !Sub "http://${Coordinator.PrivateIp}:8080" }
+
+
+  # ---------- M4: alerting (ADR 0014) ----------
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: capstone-alerts
+      DisplayName: capstone kvstore alarms
+      Tags:
+        - { Key: project, Value: capstone }
+
+  AlertSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: WithAlertEmail
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # Coordinator down, or the monitor on the bench host stopped sending: both leave no
+  # NodeUp=1 value. FILL(m, 0) turns a minute without a value into 0 at once, so the alarm
+  # does not wait for CloudWatch to give up on the last value it has.
+  AlarmNodeDownCoordinator:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-node-down-coordinator
+      AlarmDescription: "Coordinator not answering /cluster/metrics, or the monitor on the bench host is not sending. Runbook: docs/m4/runbook.md#node-down"
+      Metrics:
+        - Id: up
+          Expression: FILL(m, 0)
+          Label: coordinator up (0 = down or no data)
+          ReturnData: true
+        - Id: m
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: !Ref MetricNamespace
+              MetricName: NodeUp
+              Dimensions: [{ Name: Node, Value: coordinator }]
+            Period: 60
+            Stat: Minimum
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmNodeDownShardA1:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-node-down-shard-a-1
+      AlarmDescription: "Replica shard-a-1 missed heartbeats or did not answer /metrics for 2 minutes. Runbook: docs/m4/runbook.md#node-down"
+      Namespace: !Ref MetricNamespace
+      MetricName: NodeUp
+      Dimensions: [{ Name: Node, Value: shard-a-1 }]
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: missing
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmNodeDownShardA2:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-node-down-shard-a-2
+      AlarmDescription: "Replica shard-a-2 missed heartbeats or did not answer /metrics for 2 minutes. Runbook: docs/m4/runbook.md#node-down"
+      Namespace: !Ref MetricNamespace
+      MetricName: NodeUp
+      Dimensions: [{ Name: Node, Value: shard-a-2 }]
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: missing
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmNodeDownShardA3:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-node-down-shard-a-3
+      AlarmDescription: "Replica shard-a-3 missed heartbeats or did not answer /metrics for 2 minutes. Runbook: docs/m4/runbook.md#node-down"
+      Namespace: !Ref MetricNamespace
+      MetricName: NodeUp
+      Dimensions: [{ Name: Node, Value: shard-a-3 }]
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: missing
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmNodeDownShardB1:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-node-down-shard-b-1
+      AlarmDescription: "Replica shard-b-1 missed heartbeats or did not answer /metrics for 2 minutes. Runbook: docs/m4/runbook.md#node-down"
+      Namespace: !Ref MetricNamespace
+      MetricName: NodeUp
+      Dimensions: [{ Name: Node, Value: shard-b-1 }]
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: missing
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmNodeDownShardB2:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-node-down-shard-b-2
+      AlarmDescription: "Replica shard-b-2 missed heartbeats or did not answer /metrics for 2 minutes. Runbook: docs/m4/runbook.md#node-down"
+      Namespace: !Ref MetricNamespace
+      MetricName: NodeUp
+      Dimensions: [{ Name: Node, Value: shard-b-2 }]
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: missing
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmNodeDownShardB3:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-node-down-shard-b-3
+      AlarmDescription: "Replica shard-b-3 missed heartbeats or did not answer /metrics for 2 minutes. Runbook: docs/m4/runbook.md#node-down"
+      Namespace: !Ref MetricNamespace
+      MetricName: NodeUp
+      Dimensions: [{ Name: Node, Value: shard-b-3 }]
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: missing
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmReadP99:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-read-p99
+      AlarmDescription: !Sub "Coordinator read p99 above ${ReadP99ThresholdMs} ms for 3 minutes (SLO, ADR 0014). Runbook: docs/m4/runbook.md#high-latency"
+      Namespace: !Ref MetricNamespace
+      MetricName: LatencyP99
+      Dimensions: [{ Name: Node, Value: coordinator }, { Name: Op, Value: read }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      Threshold: !Ref ReadP99ThresholdMs
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmWriteP99:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-write-p99
+      AlarmDescription: !Sub "Coordinator write p99 above ${WriteP99ThresholdMs} ms for 3 minutes (SLO, ADR 0014). Runbook: docs/m4/runbook.md#high-latency"
+      Namespace: !Ref MetricNamespace
+      MetricName: LatencyP99
+      Dimensions: [{ Name: Node, Value: coordinator }, { Name: Op, Value: write }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      Threshold: !Ref WriteP99ThresholdMs
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmLagShardA2:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-replication-lag-shard-a-2
+      AlarmDescription: !Sub "Follower shard-a-2 more than ${LagThresholdSeconds} s behind its leader for 2 minutes. Runbook: docs/m4/runbook.md#replication-lag"
+      Namespace: !Ref MetricNamespace
+      MetricName: ReplicationLagSeconds
+      Dimensions: [{ Name: Replica, Value: shard-a-2 }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: !Ref LagThresholdSeconds
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmLagShardA3:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-replication-lag-shard-a-3
+      AlarmDescription: !Sub "Follower shard-a-3 more than ${LagThresholdSeconds} s behind its leader for 2 minutes. Runbook: docs/m4/runbook.md#replication-lag"
+      Namespace: !Ref MetricNamespace
+      MetricName: ReplicationLagSeconds
+      Dimensions: [{ Name: Replica, Value: shard-a-3 }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: !Ref LagThresholdSeconds
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmLagShardB2:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-replication-lag-shard-b-2
+      AlarmDescription: !Sub "Follower shard-b-2 more than ${LagThresholdSeconds} s behind its leader for 2 minutes. Runbook: docs/m4/runbook.md#replication-lag"
+      Namespace: !Ref MetricNamespace
+      MetricName: ReplicationLagSeconds
+      Dimensions: [{ Name: Replica, Value: shard-b-2 }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: !Ref LagThresholdSeconds
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmLagShardB3:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-replication-lag-shard-b-3
+      AlarmDescription: !Sub "Follower shard-b-3 more than ${LagThresholdSeconds} s behind its leader for 2 minutes. Runbook: docs/m4/runbook.md#replication-lag"
+      Namespace: !Ref MetricNamespace
+      MetricName: ReplicationLagSeconds
+      Dimensions: [{ Name: Replica, Value: shard-b-3 }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: !Ref LagThresholdSeconds
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  AlarmAvailability:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: capstone-availability
+      AlarmDescription: !Sub "More than ${ErrorRateThresholdPercent} % of item requests answered 5xx in two 5-minute windows (SLO 99.5 %, ADR 0014). Runbook: docs/m4/runbook.md#errors"
+      Metrics:
+        - Id: rate
+          Expression: IF((rr + rw) > 0, 100 * (er + ew) / (rr + rw), 0)
+          Label: 5xx share of item requests, %
+          ReturnData: true
+        - Id: rr
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: !Ref MetricNamespace
+              MetricName: RequestCount
+              Dimensions: [{ Name: Node, Value: coordinator }, { Name: Op, Value: read }]
+            Period: 300
+            Stat: Sum
+        - Id: rw
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: !Ref MetricNamespace
+              MetricName: RequestCount
+              Dimensions: [{ Name: Node, Value: coordinator }, { Name: Op, Value: write }]
+            Period: 300
+            Stat: Sum
+        - Id: er
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: !Ref MetricNamespace
+              MetricName: ErrorCount
+              Dimensions: [{ Name: Node, Value: coordinator }, { Name: Op, Value: read }]
+            Period: 300
+            Stat: Sum
+        - Id: ew
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: !Ref MetricNamespace
+              MetricName: ErrorCount
+              Dimensions: [{ Name: Node, Value: coordinator }, { Name: Op, Value: write }]
+            Period: 300
+            Stat: Sum
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: !Ref ErrorRateThresholdPercent
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  # ---------- M4: dashboard (ADR 0013) ----------
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: capstone-kvstore
+      DashboardBody: !Sub |
+        {"widgets": [
+          {"type": "text", "x": 0, "y": 0, "width": 24, "height": 2, "properties": {"markdown": "## capstone kvstore, M4\nSLOs (ADR 0014): coordinator read p99 at most ${ReadP99ThresholdMs} ms, write p99 at most ${WriteP99ThresholdMs} ms, 99.5 % of item requests without 5xx, follower lag at most ${LagThresholdSeconds} s. Values come from the monitor on the bench host once a minute."}},
+          {"type": "alarm", "x": 0, "y": 2, "width": 24, "height": 4, "properties": {"title": "Alarms", "alarms": ["${AlarmNodeDownCoordinator.Arn}", "${AlarmNodeDownShardA1.Arn}", "${AlarmNodeDownShardA2.Arn}", "${AlarmNodeDownShardA3.Arn}", "${AlarmNodeDownShardB1.Arn}", "${AlarmNodeDownShardB2.Arn}", "${AlarmNodeDownShardB3.Arn}", "${AlarmReadP99.Arn}", "${AlarmWriteP99.Arn}", "${AlarmLagShardA2.Arn}", "${AlarmLagShardA3.Arn}", "${AlarmLagShardB2.Arn}", "${AlarmLagShardB3.Arn}", "${AlarmAvailability.Arn}"]}},
+          {"type": "metric", "x": 0, "y": 6, "width": 12, "height": 6, "properties": {
+            "title": "Cluster health: node up (1) or down (0)", "region": "${AWS::Region}", "view": "timeSeries", "period": 60, "yAxis": {"left": {"min": 0, "max": 1.2}},
+            "metrics": [
+                ["${MetricNamespace}", "NodeUp", "Node", "coordinator", {"stat": "Minimum", "label": "coordinator"}],
+                ["${MetricNamespace}", "NodeUp", "Node", "shard-a-1", {"stat": "Minimum", "label": "shard-a-1"}],
+                ["${MetricNamespace}", "NodeUp", "Node", "shard-a-2", {"stat": "Minimum", "label": "shard-a-2"}],
+                ["${MetricNamespace}", "NodeUp", "Node", "shard-a-3", {"stat": "Minimum", "label": "shard-a-3"}],
+                ["${MetricNamespace}", "NodeUp", "Node", "shard-b-1", {"stat": "Minimum", "label": "shard-b-1"}],
+                ["${MetricNamespace}", "NodeUp", "Node", "shard-b-2", {"stat": "Minimum", "label": "shard-b-2"}],
+                ["${MetricNamespace}", "NodeUp", "Node", "shard-b-3", {"stat": "Minimum", "label": "shard-b-3"}]
+            ]}},
+          {"type": "metric", "x": 12, "y": 6, "width": 12, "height": 6, "properties": {
+            "title": "Replicas up per shard (2 needed for reads and writes)", "region": "${AWS::Region}", "view": "timeSeries", "period": 60, "yAxis": {"left": {"min": 0, "max": 3.5}}, "annotations": {"horizontal": [{"label": "quorum", "value": 2}]},
+            "metrics": [
+                ["${MetricNamespace}", "ReplicasUp", "Shard", "shard-a", {"stat": "Minimum", "label": "shard-a"}],
+                ["${MetricNamespace}", "ReplicasUp", "Shard", "shard-b", {"stat": "Minimum", "label": "shard-b"}]
+            ]}},
+          {"type": "metric", "x": 0, "y": 12, "width": 12, "height": 6, "properties": {
+            "title": "Coordinator read latency, ms", "region": "${AWS::Region}", "view": "timeSeries", "period": 60, "annotations": {"horizontal": [{"label": "SLO p99", "value": ${ReadP99ThresholdMs}}]},
+            "metrics": [
+                ["${MetricNamespace}", "LatencyP50", "Node", "coordinator", "Op", "read", {"stat": "Maximum", "label": "p50"}],
+                ["${MetricNamespace}", "LatencyP95", "Node", "coordinator", "Op", "read", {"stat": "Maximum", "label": "p95"}],
+                ["${MetricNamespace}", "LatencyP99", "Node", "coordinator", "Op", "read", {"stat": "Maximum", "label": "p99"}]
+            ]}},
+          {"type": "metric", "x": 12, "y": 12, "width": 12, "height": 6, "properties": {
+            "title": "Coordinator write latency, ms", "region": "${AWS::Region}", "view": "timeSeries", "period": 60, "annotations": {"horizontal": [{"label": "SLO p99", "value": ${WriteP99ThresholdMs}}]},
+            "metrics": [
+                ["${MetricNamespace}", "LatencyP50", "Node", "coordinator", "Op", "write", {"stat": "Maximum", "label": "p50"}],
+                ["${MetricNamespace}", "LatencyP95", "Node", "coordinator", "Op", "write", {"stat": "Maximum", "label": "p95"}],
+                ["${MetricNamespace}", "LatencyP99", "Node", "coordinator", "Op", "write", {"stat": "Maximum", "label": "p99"}]
+            ]}},
+          {"type": "metric", "x": 0, "y": 18, "width": 8, "height": 6, "properties": {
+            "title": "Throughput: item requests per minute", "region": "${AWS::Region}", "view": "timeSeries", "period": 60,
+            "metrics": [
+                ["${MetricNamespace}", "RequestCount", "Node", "coordinator", "Op", "read", {"stat": "Sum", "label": "read"}],
+                ["${MetricNamespace}", "RequestCount", "Node", "coordinator", "Op", "write", {"stat": "Sum", "label": "write"}]
+            ]}},
+          {"type": "metric", "x": 8, "y": 18, "width": 8, "height": 6, "properties": {
+            "title": "5xx answers per minute", "region": "${AWS::Region}", "view": "timeSeries", "period": 60,
+            "metrics": [
+                ["${MetricNamespace}", "ErrorCount", "Node", "coordinator", "Op", "read", {"stat": "Sum", "label": "read"}],
+                ["${MetricNamespace}", "ErrorCount", "Node", "coordinator", "Op", "write", {"stat": "Sum", "label": "write"}]
+            ]}},
+          {"type": "metric", "x": 16, "y": 18, "width": 8, "height": 6, "properties": {
+            "title": "Error rate, % of item requests", "region": "${AWS::Region}", "view": "timeSeries", "period": 60,
+            "annotations": {"horizontal": [{"label": "alarm", "value": ${ErrorRateThresholdPercent}}]},
+            "metrics": [
+                [{"expression": "IF((rr + rw) > 0, 100 * (er + ew) / (rr + rw), 0)", "label": "5xx %", "id": "rate"}],
+                ["${MetricNamespace}", "RequestCount", "Node", "coordinator", "Op", "read", {"stat": "Sum", "id": "rr", "visible": false}],
+                ["${MetricNamespace}", "RequestCount", "Node", "coordinator", "Op", "write", {"stat": "Sum", "id": "rw", "visible": false}],
+                ["${MetricNamespace}", "ErrorCount", "Node", "coordinator", "Op", "read", {"stat": "Sum", "id": "er", "visible": false}],
+                ["${MetricNamespace}", "ErrorCount", "Node", "coordinator", "Op", "write", {"stat": "Sum", "id": "ew", "visible": false}]
+            ]}},
+          {"type": "metric", "x": 0, "y": 24, "width": 12, "height": 6, "properties": {
+            "title": "Replication lag, seconds behind the leader", "region": "${AWS::Region}", "view": "timeSeries", "period": 60, "annotations": {"horizontal": [{"label": "SLO", "value": ${LagThresholdSeconds}}]},
+            "metrics": [
+                ["${MetricNamespace}", "ReplicationLagSeconds", "Replica", "shard-a-2", {"stat": "Maximum", "label": "shard-a-2"}],
+                ["${MetricNamespace}", "ReplicationLagSeconds", "Replica", "shard-a-3", {"stat": "Maximum", "label": "shard-a-3"}],
+                ["${MetricNamespace}", "ReplicationLagSeconds", "Replica", "shard-b-2", {"stat": "Maximum", "label": "shard-b-2"}],
+                ["${MetricNamespace}", "ReplicationLagSeconds", "Replica", "shard-b-3", {"stat": "Maximum", "label": "shard-b-3"}]
+            ]}},
+          {"type": "metric", "x": 12, "y": 24, "width": 12, "height": 6, "properties": {
+            "title": "Load per replica: record operations per minute", "region": "${AWS::Region}", "view": "timeSeries", "period": 60,
+            "metrics": [
+                ["${MetricNamespace}", "RequestCount", "Node", "shard-a-1", "Op", "replica", {"stat": "Sum", "label": "shard-a-1"}],
+                ["${MetricNamespace}", "RequestCount", "Node", "shard-a-2", "Op", "replica", {"stat": "Sum", "label": "shard-a-2"}],
+                ["${MetricNamespace}", "RequestCount", "Node", "shard-a-3", "Op", "replica", {"stat": "Sum", "label": "shard-a-3"}],
+                ["${MetricNamespace}", "RequestCount", "Node", "shard-b-1", "Op", "replica", {"stat": "Sum", "label": "shard-b-1"}],
+                ["${MetricNamespace}", "RequestCount", "Node", "shard-b-2", "Op", "replica", {"stat": "Sum", "label": "shard-b-2"}],
+                ["${MetricNamespace}", "RequestCount", "Node", "shard-b-3", "Op", "replica", {"stat": "Sum", "label": "shard-b-3"}]
+            ]}},
+          {"type": "metric", "x": 0, "y": 30, "width": 8, "height": 6, "properties": {
+            "title": "Shard distribution: records per shard", "region": "${AWS::Region}", "view": "timeSeries", "period": 60,
+            "metrics": [
+                ["${MetricNamespace}", "ShardItems", "Shard", "shard-a", {"stat": "Maximum", "label": "shard-a"}],
+                ["${MetricNamespace}", "ShardItems", "Shard", "shard-b", {"stat": "Maximum", "label": "shard-b"}]
+            ]}},
+          {"type": "metric", "x": 8, "y": 30, "width": 8, "height": 6, "properties": {
+            "title": "Shard distribution: requests routed per minute", "region": "${AWS::Region}", "view": "timeSeries", "period": 60,
+            "metrics": [
+                ["${MetricNamespace}", "ShardRequests", "Shard", "shard-a", {"stat": "Sum", "label": "shard-a"}],
+                ["${MetricNamespace}", "ShardRequests", "Shard", "shard-b", {"stat": "Sum", "label": "shard-b"}]
+            ]}},
+          {"type": "metric", "x": 16, "y": 30, "width": 8, "height": 6, "properties": {
+            "title": "Replica p99, ms", "region": "${AWS::Region}", "view": "timeSeries", "period": 60,
+            "metrics": [
+                ["${MetricNamespace}", "LatencyP99", "Node", "shard-a-1", "Op", "replica", {"stat": "Maximum", "label": "shard-a-1"}],
+                ["${MetricNamespace}", "LatencyP99", "Node", "shard-a-2", "Op", "replica", {"stat": "Maximum", "label": "shard-a-2"}],
+                ["${MetricNamespace}", "LatencyP99", "Node", "shard-a-3", "Op", "replica", {"stat": "Maximum", "label": "shard-a-3"}],
+                ["${MetricNamespace}", "LatencyP99", "Node", "shard-b-1", "Op", "replica", {"stat": "Maximum", "label": "shard-b-1"}],
+                ["${MetricNamespace}", "LatencyP99", "Node", "shard-b-2", "Op", "replica", {"stat": "Maximum", "label": "shard-b-2"}],
+                ["${MetricNamespace}", "LatencyP99", "Node", "shard-b-3", "Op", "replica", {"stat": "Maximum", "label": "shard-b-3"}]
+            ]}}
+        ]}
+
+Outputs:
+  Milestone:
+    Description: deploy.sh refuses to update a capstone-app stack from another milestone
+    Value: m4
+  CoordinatorUrl:
+    Description: Reachable only from inside the VPC (bench host)
+    Value: !Sub "http://${Coordinator.PrivateIp}:8080"
+  Quorum:
+    Value: !Sub "N=3 W=${WriteQuorum} R=${ReadQuorum}"
+  CoordinatorInstanceId:
+    Value: !Ref Coordinator
+  ReplicaInstanceIds:
+    Description: shard-a-1, shard-a-2, shard-a-3, shard-b-1, shard-b-2, shard-b-3
+    Value: !Join [",", [!Ref ShardA1, !Ref ShardA2, !Ref ShardA3, !Ref ShardB1, !Ref ShardB2, !Ref ShardB3]]
+  BenchInstanceId:
+    Condition: WithBench
+    Value: !Ref Bench
+  NodeNames:
+    Description: Names used for status/<name>.json, in the order of NodeInstanceIds
+    Value: !If
+      - WithBench
+      - "coordinator,shard-a-1,shard-a-2,shard-a-3,shard-b-1,shard-b-2,shard-b-3,bench"
+      - "coordinator,shard-a-1,shard-a-2,shard-a-3,shard-b-1,shard-b-2,shard-b-3"
+  NodeInstanceIds:
+    Value: !If
+      - WithBench
+      - !Join [",", [!Ref Coordinator, !Ref ShardA1, !Ref ShardA2, !Ref ShardA3, !Ref ShardB1, !Ref ShardB2, !Ref ShardB3, !Ref Bench]]
+      - !Join [",", [!Ref Coordinator, !Ref ShardA1, !Ref ShardA2, !Ref ShardA3, !Ref ShardB1, !Ref ShardB2, !Ref ShardB3]]
+  AppVersion:
+    Value: !Ref AppVersion
+  DashboardUrl:
+    Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards/dashboard/capstone-kvstore"
+  AlertTopicArn:
+    Value: !Ref AlertTopic
+  AlarmNames:
+    Description: deploy.sh turns their e-mails off while the nodes restart
+    Value: !Join [",", [!Ref AlarmNodeDownCoordinator, !Ref AlarmNodeDownShardA1, !Ref AlarmNodeDownShardA2, !Ref AlarmNodeDownShardA3, !Ref AlarmNodeDownShardB1, !Ref AlarmNodeDownShardB2, !Ref AlarmNodeDownShardB3, !Ref AlarmReadP99, !Ref AlarmWriteP99, !Ref AlarmLagShardA2, !Ref AlarmLagShardA3, !Ref AlarmLagShardB2, !Ref AlarmLagShardB3, !Ref AlarmAvailability]]
+  AgentGatewayUrl:
+    Condition: WithBench
+    Description: The bench host's public IPv4 changes after every stop/start (new lab session); check EC2 if this one does not answer
+    Value: !Sub "http://${Bench.PublicIp}:8090"

@@ -1,0 +1,866 @@
+openapi: 3.0.3
+info:
+  title: capstone kvstore
+  version: "m4"
+  description: |
+    A light DynamoDB-like key-value store (Cloud Architectures capstone, Milestone 4).
+    Public API is served by the coordinator on port 8080. The `internal` tag is the
+    API served by replicas on port 8081 (ADR 0004): record operations for the
+    coordinator, and the replication log for followers (ADR 0010).
+
+    M3: every shard is a replica set of N replicas (one leader, N-1 followers).
+    Writes go to the leader and are acknowledged after W replicas stored them;
+    reads ask R replicas and return the newest version (ADR 0009). Successful
+    record operations carry the record's version in the `X-Kv-Version` header.
+
+    M4 (ADRs 0013 to 0018):
+    - Every request may carry `X-Trace-Id` (1-64 of `A-Za-z0-9._:-`); every answer
+      carries it back (a new one if the request had none or an invalid one), and the
+      coordinator passes it to the replicas it calls, so one request can be followed
+      through the nodes' logs.
+    - Records carry a Last-Write-Wins timestamp. A write may send `X-Kv-Timestamp`
+      (milliseconds since the epoch, at most 60 s ahead of the leader's clock); a
+      write whose timestamp is not newer than the stored copy's changes nothing and
+      is answered `200` with `X-Kv-Conflict: lost` and a `LostWrite` body. Writes
+      without the header get the leader's hybrid logical clock. Answers carry
+      `X-Kv-Timestamp: <ms>.<counter>`.
+    - Requests with `X-Agent-Key` are agent requests (ADR 0015): only EXISTS, READ,
+      CREATE (always create-only) and DELETE of items, and describing a table, on the
+      tables open to agents; `401` for a wrong or missing key, `403` otherwise.
+    - `GET /metrics` on every node and `GET /cluster/metrics` on the coordinator.
+
+    Key values are path segments, percent-encoded (a `/` in a key is `%2F`).
+    Every error body has the shape of `Error`.
+servers:
+  - url: http://localhost:8080
+    description: coordinator (local)
+tags:
+  - name: tables
+  - name: items
+  - name: cluster
+  - name: internal
+  - name: health
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Health and build version (coordinator and shard)
+      responses:
+        "200":
+          description: Node is up
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  /metrics:
+    get:
+      tags: [health]
+      summary: This node's request counters and latency histograms since start (coordinator and replicas)
+      responses:
+        "200":
+          description: Cumulative counters; the monitor takes the difference between two snapshots
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MetricsSnapshot" }
+
+  /cluster/metrics:
+    get:
+      tags: [cluster]
+      summary: Coordinator metrics, every replica's /metrics and the cluster view, in one answer (for the monitor)
+      responses:
+        "200":
+          description: Cluster metrics
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClusterMetrics" }
+
+  /tables:
+    post:
+      tags: [tables]
+      summary: Register a table definition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TableDefinition" }
+            example:
+              name: orders
+              partition_key: { name: customer_id, type: S }
+              sort_key: { name: order_no, type: N }
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TableDefinition" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    get:
+      tags: [tables]
+      summary: List registered tables
+      responses:
+        "200":
+          description: Tables
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tables:
+                    type: array
+                    items: { $ref: "#/components/schemas/TableDefinition" }
+
+  /tables/{table}:
+    parameters:
+      - $ref: "#/components/parameters/Table"
+    get:
+      tags: [tables]
+      summary: Describe a table
+      responses:
+        "200":
+          description: Definition
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TableDefinition" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [tables]
+      summary: Delete a table and its records on every shard
+      description: The definition is removed only if every registered shard dropped the table.
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /tables/{table}/items/{pk}:
+    parameters:
+      - $ref: "#/components/parameters/Table"
+      - $ref: "#/components/parameters/PartitionKey"
+    get:
+      tags: [items]
+      summary: READ an item (table without sort key)
+      operationId: readItem
+      parameters:
+        - $ref: "#/components/parameters/Fields"
+      responses:
+        "200": { $ref: "#/components/responses/Item" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    head:
+      tags: [items]
+      summary: EXISTS - 200 if the item exists, 404 if not; no body
+      operationId: itemExists
+      responses:
+        "200": { description: Exists }
+        "404": { description: Does not exist, or table not found }
+        "503": { description: Owning shard unavailable }
+    put:
+      tags: [items]
+      summary: CREATE (put) an item, replacing any existing one
+      operationId: putItem
+      parameters:
+        - $ref: "#/components/parameters/IfNoneMatch"
+        - $ref: "#/components/parameters/KvTimestamp"
+      requestBody: { $ref: "#/components/requestBodies/Attributes" }
+      responses:
+        "200": { $ref: "#/components/responses/ItemOrLost" }
+        "201": { $ref: "#/components/responses/Item" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/AgentUnauthorized" }
+        "403": { $ref: "#/components/responses/AgentForbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    patch:
+      tags: [items]
+      summary: UPDATE - merge attributes into an existing item
+      operationId: updateItem
+      parameters:
+        - $ref: "#/components/parameters/KvTimestamp"
+      requestBody: { $ref: "#/components/requestBodies/Attributes" }
+      responses:
+        "200": { $ref: "#/components/responses/ItemOrLost" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    delete:
+      tags: [items]
+      summary: DELETE an item
+      operationId: deleteItem
+      parameters:
+        - $ref: "#/components/parameters/KvTimestamp"
+      responses:
+        "204": { description: Deleted }
+        "200": { $ref: "#/components/responses/Lost" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /tables/{table}/items/{pk}/{sk}:
+    parameters:
+      - $ref: "#/components/parameters/Table"
+      - $ref: "#/components/parameters/PartitionKey"
+      - name: sk
+        in: path
+        required: true
+        description: Sort key value (tables with a sort key only)
+        schema: { type: string }
+    get:
+      tags: [items]
+      summary: READ an item (compound key)
+      parameters:
+        - $ref: "#/components/parameters/Fields"
+      responses:
+        "200": { $ref: "#/components/responses/Item" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    head:
+      tags: [items]
+      summary: EXISTS (compound key)
+      responses:
+        "200": { description: Exists }
+        "404": { description: Does not exist }
+    put:
+      tags: [items]
+      summary: CREATE (compound key)
+      parameters:
+        - $ref: "#/components/parameters/IfNoneMatch"
+      requestBody: { $ref: "#/components/requestBodies/Attributes" }
+      responses:
+        "200": { $ref: "#/components/responses/Item" }
+        "201": { $ref: "#/components/responses/Item" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    patch:
+      tags: [items]
+      summary: UPDATE (compound key)
+      requestBody: { $ref: "#/components/requestBodies/Attributes" }
+      responses:
+        "200": { $ref: "#/components/responses/Item" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [items]
+      summary: DELETE (compound key)
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /tables/{table}/partitions/{pk}:
+    parameters:
+      - $ref: "#/components/parameters/Table"
+      - $ref: "#/components/parameters/PartitionKey"
+    get:
+      tags: [items]
+      summary: All items of one partition, ordered by sort key
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 100 }
+      responses:
+        "200":
+          description: Items in sort key order
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Item" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /cluster/shards:
+    post:
+      tags: [cluster]
+      summary: Register a replica of a shard, or heartbeat an already registered one
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShardRegistration" }
+      responses:
+        "201":
+          description: New replica (the ring is rebuilt when it is the shard's first)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RegistrationResult" }
+        "200":
+          description: Known replica, last-seen and status refreshed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RegistrationResult" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "409": { description: "Coordinator is in single mode (SINGLE_MODE), or the shard already has another leader (LEADER_CONFLICT)" }
+    get:
+      tags: [cluster]
+      summary: Registered shards, their replicas and each replica's replication status
+      responses:
+        "200":
+          description: Shards
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ring_version: { type: integer }
+                  quorum: { $ref: "#/components/schemas/Quorum" }
+                  shards:
+                    type: array
+                    items: { $ref: "#/components/schemas/ShardInfo" }
+
+  /cluster/shards/{shard_id}:
+    delete:
+      tags: [cluster]
+      summary: Remove a shard from the ring (its keys move to the others; no data is migrated before M5)
+      parameters:
+        - name: shard_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /cluster/shards/{shard_id}/replicas/{replica_id}:
+    delete:
+      tags: [cluster]
+      summary: Forget one replica (it registers again on its next heartbeat if it is still running)
+      parameters:
+        - { name: shard_id, in: path, required: true, schema: { type: string } }
+        - { name: replica_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Removed }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /cluster/shards/{shard_id}/divergence:
+    get:
+      tags: [cluster]
+      summary: Compare every replica of a shard with its leader through Merkle trees (anti-entropy check)
+      parameters:
+        - { name: shard_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: |
+            Per replica: equal, number of requests the tree walk needed, differing buckets and
+            up to 50 differing keys with the version each side holds.
+          content:
+            application/json:
+              schema: { type: object }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /cluster/quorum:
+    get:
+      tags: [cluster]
+      summary: N/W/R, the current read order per shard, and per-replica read counters since start
+      responses:
+        "200":
+          description: Quorum reader state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  settings: { $ref: "#/components/schemas/Quorum" }
+                  asked: { type: object, additionalProperties: { type: integer } }
+                  answered: { type: object, additionalProperties: { type: integer } }
+                  failed: { type: object, additionalProperties: { type: integer } }
+                  hedged: { type: integer }
+                  shards: { type: object, additionalProperties: { type: array, items: { type: string } } }
+
+  /cluster/ring:
+    get:
+      tags: [cluster]
+      summary: Ring summary - vnodes per shard and share of the ring each owns
+      responses:
+        "200":
+          description: Ring
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ring_version: { type: integer }
+                  vnodes: { type: integer }
+                  hash: { type: string, example: blake2b-64 }
+                  ownership:
+                    type: object
+                    additionalProperties: { type: number }
+
+  /cluster/route:
+    get:
+      tags: [cluster]
+      summary: Which shard owns a partition key (does not touch data)
+      parameters:
+        - name: table
+          in: query
+          required: true
+          schema: { type: string }
+        - name: pk
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Owner
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  table: { type: string }
+                  pk: { type: string }
+                  position: { type: string, description: 64-bit ring position as a decimal string }
+                  shard_id: { type: string }
+                  leader: { type: string, description: replica ID of the shard's leader }
+                  url: { type: string, description: the leader's URL }
+                  replicas: { type: array, items: { type: string } }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /internal/{op}:
+    post:
+      tags: [internal]
+      summary: Record operation on a replica (called only by the coordinator)
+      description: |
+        Writes (put, update, delete, drop_table) only on the leader; a follower answers 421 NOT_LEADER.
+        The leader answers after W-1 followers confirmed the entry, or 503 WRITE_NOT_CONFIRMED
+        (outcome unknown: the entry is in the leader's log and may still reach the followers).
+        Reads (get, exists, query, stats) on every replica, with versions, and never 404 for a
+        missing key: "not found at version v" is an answer the quorum needs.
+      parameters:
+        - name: op
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [put, get, exists, update, delete, query, drop_table, stats]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InternalRequest" }
+      responses:
+        "200":
+          description: |
+            put: {created, item, version}; update: {item, version}; delete: {deleted, version};
+            drop_table: {dropped, version}; get: {found, version, item}; exists: {found, version};
+            query: {floor, entries: [{sk, version, item or null}]}; stats: {tables, items, last_version}.
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "421": { description: NOT_LEADER - a write sent to a follower }
+        "503": { description: "WRITE_NOT_CONFIRMED (leader) or REPLICA_NOT_READY (follower still catching up)" }
+
+  /internal/replication/log:
+    get:
+      tags: [internal]
+      summary: Followers pull the leader's log (long polling); the request position is the follower's acknowledgement
+      parameters:
+        - { name: shard, in: query, required: true, schema: { type: string } }
+        - { name: follower, in: query, required: true, schema: { type: string, example: shard-a-2 } }
+        - name: after
+          in: query
+          required: true
+          description: last version the follower has stored (fsync); confirms every entry up to it
+          schema: { type: integer, minimum: 0 }
+        - name: log_id
+          in: query
+          required: false
+          description: the follower's log ID; required once it has entries
+          schema: { type: string }
+        - name: wait
+          in: query
+          required: false
+          description: seconds the leader may hold the request until an entry after `after` exists (max 10)
+          schema: { type: number }
+      responses:
+        "200":
+          description: Up to 500 entries after `after`
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  log_id: { type: string, nullable: true }
+                  last_version: { type: integer }
+                  entries: { type: array, items: { $ref: "#/components/schemas/LogEntry" } }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "409": { description: "LOG_MISMATCH - other log ID, or position past the leader's last entry; nothing copied, not a confirmation" }
+        "421": { description: NOT_LEADER }
+
+  /internal/replication/status:
+    get:
+      tags: [internal]
+      summary: Replication status of a replica (also sent with every heartbeat)
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReplicationStatus" }
+
+  /internal/replication/merkle:
+    get:
+      tags: [internal]
+      summary: Merkle tree node hashes (level 0 = root, level 8 = the 256 buckets)
+      parameters:
+        - { name: level, in: query, required: false, schema: { type: integer, minimum: 0, maximum: 8 } }
+        - { name: nodes, in: query, required: false, description: comma-separated node indexes, schema: { type: string } }
+      responses:
+        "200":
+          description: Hashes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  level: { type: integer }
+                  depth: { type: integer }
+                  last_version: { type: integer }
+                  hashes: { type: object, additionalProperties: { type: string } }
+        "400": { $ref: "#/components/responses/ValidationError" }
+
+  /internal/replication/merkle/{bucket}:
+    get:
+      tags: [internal]
+      summary: Keys of one bucket with their versions
+      parameters:
+        - { name: bucket, in: path, required: true, schema: { type: integer, minimum: 0, maximum: 255 } }
+      responses:
+        "200":
+          description: Keys
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/ValidationError" }
+
+components:
+  parameters:
+    Table:
+      name: table
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9_.-]{3,255}$" }
+    PartitionKey:
+      name: pk
+      in: path
+      required: true
+      description: Partition key value; numbers as decimal text for type N
+      schema: { type: string }
+    Fields:
+      name: fields
+      in: query
+      required: false
+      description: Comma-separated attribute names to return (projection)
+      schema: { type: string, example: "field0,field3" }
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      description: "`*` makes the put fail with 409 if the item exists (create-only)"
+      schema: { type: string, enum: ["*"] }
+    KvTimestamp:
+      name: X-Kv-Timestamp
+      in: header
+      required: false
+      description: |
+        Last-Write-Wins timestamp of this write, milliseconds since the epoch (ADR 0017). Not newer than
+        the stored copy's: nothing changes (200, X-Kv-Conflict: lost). More than 60 s ahead of the leader's
+        clock: 400 TIMESTAMP_IN_FUTURE. Not allowed for agent requests.
+      schema: { type: integer, minimum: 0 }
+    TraceId:
+      name: X-Trace-Id
+      in: header
+      required: false
+      description: Trace ID for this request; echoed in the answer and passed to the replicas
+      schema: { type: string, pattern: "^[A-Za-z0-9._:-]{1,64}$" }
+    AgentKey:
+      name: X-Agent-Key
+      in: header
+      required: false
+      description: Marks an agent request (ADR 0015); checked against the configured key's SHA-256
+      schema: { type: string }
+
+  requestBodies:
+    Attributes:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [attributes]
+            properties:
+              attributes:
+                type: object
+                description: Non-key attributes; values are any JSON value
+                additionalProperties: true
+          example:
+            attributes: { name: Ada, visits: 3 }
+
+  responses:
+    Item:
+      description: The item. Headers X-Kv-Version, X-Kv-Timestamp (<ms>.<counter>) and X-Trace-Id.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Item" }
+    ItemOrLost:
+      description: The item, or - with header X-Kv-Conflict lost - a LostWrite body (nothing changed)
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - { $ref: "#/components/schemas/Item" }
+              - { $ref: "#/components/schemas/LostWrite" }
+    Lost:
+      description: The write lost under Last-Write-Wins (header X-Kv-Conflict lost); nothing changed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/LostWrite" }
+    AgentUnauthorized:
+      description: Agent request with a wrong key (AGENT_KEY_INVALID) or none configured (AGENT_ACCESS_DISABLED)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    AgentForbidden:
+      description: Agent request outside ADR 0015 (AGENT_FORBIDDEN, TABLE_NOT_ALLOWED)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationError:
+      description: Malformed request (code VALIDATION_ERROR)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: TABLE_NOT_FOUND, ITEM_NOT_FOUND, SHARD_NOT_FOUND or NOT_FOUND
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: TABLE_EXISTS or ITEM_EXISTS
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unavailable:
+      description: |
+        SHARD_UNAVAILABLE, NO_SHARDS, NO_LEADER, REPLICA_UNAVAILABLE (the leader did not answer a write),
+        WRITE_NOT_CONFIRMED (outcome unknown: read the record to find out) or QUORUM_NOT_REACHED
+        (fewer than R replicas answered a read)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    LostWrite:
+      type: object
+      properties:
+        conflict: { type: string, enum: [lost] }
+        message: { type: string }
+        your_timestamp: { type: integer }
+        winner: { nullable: true, allOf: [{ $ref: "#/components/schemas/Item" }], description: "null: deleted" }
+        winner_version: { type: integer }
+        winner_timestamp: { type: string, example: "1765450000123.0" }
+    MetricsSnapshot:
+      type: object
+      properties:
+        node: { type: string }
+        role: { type: string }
+        instance: { type: string, description: changes when the process restarts }
+        started: { type: number }
+        taken: { type: number }
+        buckets_ms: { type: array, items: { type: number }, description: upper bounds; one more open bucket }
+        requests:
+          type: array
+          items:
+            type: object
+            properties: { op: { type: string }, status: { type: integer }, count: { type: integer } }
+        latency:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              counts: { type: array, items: { type: integer } }
+              count: { type: integer }
+              sum_ms: { type: number }
+              max_ms: { type: number }
+        counters: { type: object, additionalProperties: { type: integer } }
+        follower_lag: { type: object, additionalProperties: { type: integer }, description: leaders only }
+        follower_lag_seconds: { type: object, additionalProperties: { type: number }, description: leaders only }
+    ClusterMetrics:
+      type: object
+      properties:
+        taken: { type: number }
+        coordinator: { $ref: "#/components/schemas/MetricsSnapshot" }
+        replicas:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              shard_id: { type: string }
+              role: { type: string }
+              state: { type: string, enum: [up, stale] }
+              up: { type: boolean, description: "state up and /metrics answered" }
+              error: { type: string, nullable: true }
+              metrics: { $ref: "#/components/schemas/MetricsSnapshot" }
+        shards:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              leader: { type: string }
+              leader_up: { type: boolean }
+              replicas_up: { type: integer }
+              items: { type: integer }
+              requests: { type: integer }
+              follower_lag: { type: object, additionalProperties: { type: integer } }
+              follower_lag_seconds: { type: object, additionalProperties: { type: number } }
+    KeyAttribute:
+      type: object
+      required: [name, type]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255 }
+        type: { type: string, enum: [S, N] }
+    TableDefinition:
+      type: object
+      required: [name, partition_key]
+      properties:
+        name: { type: string, pattern: "^[A-Za-z0-9_.-]{3,255}$" }
+        partition_key: { $ref: "#/components/schemas/KeyAttribute" }
+        sort_key: { $ref: "#/components/schemas/KeyAttribute" }
+    Item:
+      type: object
+      properties:
+        key:
+          type: object
+          description: Key attribute names mapped to their values
+          additionalProperties: true
+          example: { customer_id: c-17, order_no: 3 }
+        attributes:
+          type: object
+          additionalProperties: true
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum: [VALIDATION_ERROR, TABLE_NOT_FOUND, ITEM_NOT_FOUND, SHARD_NOT_FOUND, NOT_FOUND,
+                     METHOD_NOT_ALLOWED, TABLE_EXISTS, ITEM_EXISTS, SINGLE_MODE,
+                     SHARD_UNAVAILABLE, NO_SHARDS, INTERNAL, LEADER_CONFLICT, NOT_LEADER, NO_LEADER,
+                     REPLICA_UNAVAILABLE, REPLICA_NOT_READY, WRITE_NOT_CONFIRMED, QUORUM_NOT_REACHED,
+                     LOG_MISMATCH, REPLICA_NOT_FOUND, TIMESTAMP_IN_FUTURE, AGENT_KEY_INVALID,
+                     AGENT_ACCESS_DISABLED, AGENT_FORBIDDEN, TABLE_NOT_ALLOWED]
+            message: { type: string }
+            shard_id: { type: string }
+    ShardRegistration:
+      type: object
+      required: [shard_id, url]
+      properties:
+        shard_id: { type: string, pattern: "^[a-z0-9-]{1,63}$" }
+        replica_id: { type: string, example: shard-a-2, description: "<shard_id>-<1..N>; default <shard_id>-1" }
+        role: { type: string, enum: [leader, follower], description: default leader }
+        url: { type: string, example: "http://10.20.10.37:8081" }
+        tables: { type: object, description: "table name -> live item count on this replica (informational)" }
+        status: { $ref: "#/components/schemas/ReplicationStatus" }
+    RegistrationResult:
+      type: object
+      properties:
+        shard_id: { type: string }
+        replica_id: { type: string }
+        ring_version: { type: integer }
+        shards: { type: integer }
+        replicas: { type: integer, description: registered replicas of this shard }
+        heartbeat_seconds: { type: number }
+    ShardInfo:
+      type: object
+      properties:
+        shard_id: { type: string }
+        leader: { type: string, nullable: true }
+        url: { type: string, description: the leader's URL }
+        state: { type: string, enum: [up, degraded], description: "degraded = no leader, or the leader missed 3 heartbeats" }
+        replicas_up: { type: integer }
+        replicas: { type: array, items: { $ref: "#/components/schemas/ReplicaInfo" } }
+        tables: { type: object }
+    ReplicaInfo:
+      type: object
+      properties:
+        replica_id: { type: string }
+        role: { type: string, enum: [leader, follower] }
+        url: { type: string }
+        state: { type: string, enum: [up, stale] }
+        registered_at: { type: number }
+        last_seen: { type: number }
+        seconds_since_heartbeat: { type: number }
+        suspect_for_seconds: { type: number, description: "> 0: a read failed on it recently; asked last" }
+        items: { type: integer }
+        replication: { $ref: "#/components/schemas/ReplicationStatus" }
+    Quorum:
+      type: object
+      properties:
+        n: { type: integer }
+        w: { type: integer }
+        r: { type: integer }
+        r_plus_w_gt_n: { type: boolean }
+    ReplicationStatus:
+      type: object
+      properties:
+        shard_id: { type: string }
+        replica_id: { type: string }
+        role: { type: string, enum: [leader, follower] }
+        last_version: { type: integer, description: last entry in this replica's log }
+        log_id: { type: string, nullable: true }
+        log_bytes: { type: integer }
+        ready: { type: boolean, description: "false while an empty follower catches up; it is not registered then" }
+        reads_served: { type: integer }
+        entries_received: { type: integer, description: entries received from the leader since start }
+        follower_positions: { type: object, description: "leader: confirmed position of each follower" }
+        follower_lag: { type: object, description: "leader: entries each follower is behind" }
+        writes_confirmed: { type: integer }
+        writes_unconfirmed: { type: integer }
+        leader_url: { type: string }
+        leader_reachable: { type: boolean }
+        lag: { type: integer, description: "follower: entries behind the leader at the last fetch" }
+        last_fetch_error: { type: string, nullable: true }
+    LogEntry:
+      type: object
+      required: [v, op, t]
+      properties:
+        v: { type: integer, description: version = position in the shard's log }
+        op: { type: string, enum: [set, del, drop] }
+        t: { type: string, description: table }
+        pk: { type: string }
+        sk: { type: string, nullable: true }
+        skt: { type: string, enum: [S, N] }
+        item: { $ref: "#/components/schemas/Item" }
+    Health:
+      type: object
+      properties:
+        status: { type: string, example: ok }
+        role: { type: string, enum: [coordinator, shard] }
+        mode: { type: string, enum: [single, sharded] }
+        shard_id: { type: string }
+        replica_id: { type: string }
+        replica_role: { type: string, enum: [leader, follower] }
+        quorum: { $ref: "#/components/schemas/Quorum" }
+        replication: { $ref: "#/components/schemas/ReplicationStatus" }
+        version: { type: string }
+        python_version: { type: string }
+        uptime_seconds: { type: number }
+        ring_version: { type: integer }
+        shards: { type: array, items: { $ref: "#/components/schemas/ShardInfo" } }
+        registered: { type: boolean, description: "shard only: last heartbeat succeeded" }
+    InternalRequest:
+      type: object
+      properties:
+        table: { type: string }
+        pk: { type: string, description: canonical partition key }
+        sk: { type: string, nullable: true, description: canonical sort key }
+        sk_type: { type: string, enum: [S, N], nullable: true }
+        key: { type: object, description: key attributes to store with the item }
+        attributes: { type: object }
+        if_not_exists: { type: boolean }

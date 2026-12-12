@@ -1,0 +1,18 @@
+------------------------------------------------------
+|                   DescribeAlarms                   |
++-------------------------------------+-----+--------+
+|  capstone-availability              |  OK |  True  |
+|  capstone-node-down-coordinator     |  OK |  True  |
+|  capstone-node-down-shard-a-1       |  OK |  True  |
+|  capstone-node-down-shard-a-2       |  OK |  True  |
+|  capstone-node-down-shard-a-3       |  OK |  True  |
+|  capstone-node-down-shard-b-1       |  OK |  True  |
+|  capstone-node-down-shard-b-2       |  OK |  True  |
+|  capstone-node-down-shard-b-3       |  OK |  True  |
+|  capstone-read-p99                  |  OK |  True  |
+|  capstone-replication-lag-shard-a-2 |  OK |  True  |
+|  capstone-replication-lag-shard-a-3 |  OK |  True  |
+|  capstone-replication-lag-shard-b-2 |  OK |  True  |
+|  capstone-replication-lag-shard-b-3 |  OK |  True  |
+|  capstone-write-p99                 |  OK |  True  |
++-------------------------------------+-----+--------+

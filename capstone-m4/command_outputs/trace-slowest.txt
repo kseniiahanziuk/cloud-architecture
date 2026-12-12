@@ -1,0 +1,6 @@
+2026-12-11T18:48:02.348Z  7b73a473077b4453         PUT /tables/demo/items/k002 -> 200 90.6 ms
+2026-12-11T18:48:02.404Z  af95bad3a8214ba2         PUT /tables/demo/items/k003 -> 200 54.21 ms
+2026-12-11T18:48:02.661Z  b1b8e11b2c594279         PUT /tables/demo/items/k012 -> 200 32.34 ms
+2026-12-11T18:48:02.222Z  888cf685def947b0         PUT /tables/demo/items/k000 -> 200 31.46 ms
+2026-12-11T18:48:02.256Z  ceb7c221a9fc4988         PUT /tables/demo/items/k001 -> 200 30.26 ms
+(3910 coordinator requests in the logs, 2026-12-11T18:06:54.766Z onwards)

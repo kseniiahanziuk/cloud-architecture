@@ -1,0 +1,54 @@
+2026-12-10T18:09:07+0000 ip-10-20-0-95.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-10T18:09:07+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2078]: kvstore-bootstrap: role=bench version=50ba9847dc617a64b11cf20ca1237b26e6855fde instance=i-0e2e5733ec6d98b09 ip=10.20.0.95
+2026-12-10T18:09:09+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2112]: kvstore-bootstrap: downloaded release 50ba9847dc617a64b11cf20ca1237b26e6855fde sha256 0d5df576ac1d485a
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]: Installed:
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   alsa-lib-1.2.7.2-1.amzn2023.0.5.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   cairo-1.18.0-4.amzn2023.0.3.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   dejavu-sans-fonts-2.37-16.amzn2023.0.2.noarch
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   dejavu-sans-mono-fonts-2.37-16.amzn2023.0.2.noarch
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   dejavu-serif-fonts-2.37-16.amzn2023.0.2.noarch
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   fontconfig-2.13.94-2.amzn2023.0.2.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   fonts-filesystem-1:2.0.5-12.amzn2023.0.2.noarch
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   freetype-2.13.2-5.amzn2023.0.2.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   google-noto-fonts-common-20240401-1.amzn2023.0.2.noarch
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   google-noto-sans-vf-fonts-20240401-1.amzn2023.0.2.noarch
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   graphite2-1.3.14-7.amzn2023.0.3.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   harfbuzz-7.0.0-2.amzn2023.0.2.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   java-21-amazon-corretto-headless-1:21.0.13.1.2-1.amzn2023.1.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   javapackages-filesystem-6.0.0-7.amzn2023.0.6.noarch
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   langpacks-core-font-en-3.0-21.amzn2023.0.4.noarch
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   libX11-1.8.10-2.amzn2023.0.3.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   libX11-common-1.8.10-2.amzn2023.0.3.noarch
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   libXau-1.0.11-6.amzn2023.0.1.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   libXext-1.3.6-1.amzn2023.0.1.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   libXrender-0.9.11-6.amzn2023.0.2.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   libbrotli-1.1.0-1.amzn2023.0.2.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   libjpeg-turbo-2.1.4-2.amzn2023.0.5.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   libpng-2:1.6.37-10.amzn2023.0.14.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   libxcb-1.17.0-1.amzn2023.0.1.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   pixman-0.43.4-1.amzn2023.0.4.x86_64
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2154]:   xml-common-0.6.3-56.amzn2023.0.2.noarch
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[3794]: kvstore-install: installed Java
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[3804]: kvstore-install: bench host ready, coordinator http://10.20.10.102:8080, release 50ba9847dc617a64b11cf20ca1237b26e6855fde
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal systemctl[3806]: Created symlink /etc/systemd/system/timers.target.wants/kvstore-status.timer → /etc/systemd/system/kvstore-status.timer.
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-10T18:09:47+0000 ip-10-20-0-95.ec2.internal systemd[1]: kvstore-bootstrap.service: Consumed 32.715s CPU time.
+-- Boot cce4c22db07f4197802d29e213e6ba56 --
+2026-12-11T17:13:50+0000 ip-10-20-0-95.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-11T17:13:50+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[1952]: kvstore-bootstrap: role=bench version=50ba9847dc617a64b11cf20ca1237b26e6855fde instance=i-0e2e5733ec6d98b09 ip=10.20.0.95
+2026-12-11T17:13:51+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[1998]: kvstore-install: bench host ready, coordinator http://10.20.10.102:8080, release 50ba9847dc617a64b11cf20ca1237b26e6855fde
+2026-12-11T17:13:51+0000 ip-10-20-0-95.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-11T17:13:51+0000 ip-10-20-0-95.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+-- Boot a01710b27ed6440c9f3cb218530abf70 --
+2026-12-11T18:06:51+0000 ip-10-20-0-95.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-11T18:06:51+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[1969]: kvstore-bootstrap: role=bench version=m4-v1 instance=i-0e2e5733ec6d98b09 ip=10.20.0.95
+2026-12-11T18:06:53+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2018]: kvstore-bootstrap: downloaded release m4-v1 sha256 c06d4a9d767636ec
+2026-12-11T18:06:53+0000 ip-10-20-0-95.ec2.internal useradd[2034]: new group: name=kvstore, GID=993
+2026-12-11T18:06:53+0000 ip-10-20-0-95.ec2.internal useradd[2034]: new user: name=kvstore, UID=993, GID=993, home=/home/kvstore, shell=/sbin/nologin, from=none
+2026-12-11T18:06:54+0000 ip-10-20-0-95.ec2.internal systemctl[2096]: Created symlink /etc/systemd/system/multi-user.target.wants/kvstore-monitor.service → /etc/systemd/system/kvstore-monitor.service.
+2026-12-11T18:06:54+0000 ip-10-20-0-95.ec2.internal systemctl[2096]: Created symlink /etc/systemd/system/multi-user.target.wants/kvstore-gateway.service → /etc/systemd/system/kvstore-gateway.service.
+2026-12-11T18:06:54+0000 ip-10-20-0-95.ec2.internal bootstrap.sh[2123]: kvstore-install: bench host ready, coordinator http://10.20.10.102:8080, release m4-v1, monitor and gateway started
+2026-12-11T18:06:54+0000 ip-10-20-0-95.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-11T18:06:54+0000 ip-10-20-0-95.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-11T18:06:54+0000 ip-10-20-0-95.ec2.internal systemd[1]: kvstore-bootstrap.service: Consumed 1.122s CPU time.

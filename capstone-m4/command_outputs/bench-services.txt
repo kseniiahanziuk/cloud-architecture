@@ -1,0 +1,19 @@
+active
+active
+{
+ "published_at": 1797014779,
+ "namespace": "CapstoneKV",
+ "values": 27,
+ "failed_chunks": 0,
+ "cycles": 39,
+ "summary": {
+  "coordinator_up": true,
+  "groups": {
+   "read": {
+    "requests": 0,
+    "errors": 0
+{"status":"ok","role":"gateway","coordinator":"10.20.10.102:8080"}
+    "agent_access": {
+        "enabled": true,
+        "tables": [
+            "agent_notes"

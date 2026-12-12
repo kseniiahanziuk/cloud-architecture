@@ -1,0 +1,21 @@
+schema: spec-driven
+
+context: |
+  Cloud Architectures capstone: a light, DynamoDB-like key-value store built over five milestones.
+  All AWS work runs in an AWS Academy Learner Lab in us-east-1. IAM write actions are refused there,
+  credentials are temporary and change every session, and at most 9 instances may exist at a time.
+  Infrastructure is described in AWS CloudFormation (YAML). Application code is Python (standard library
+  only on the nodes, Python 3.9 as on Amazon Linux 2023); the YCSB binding is Java because YCSB is.
+  The network stack from M1 (capstone-m1/iac/network.yaml, stack capstone-network) is reused unchanged.
+  M3 builds on M2 (capstone-m2/): same API, ring and delivery, with every shard turned into a replica set.
+  M4 builds on M3 (capstone-m3/): same instances and launch template, updated in place; adds metrics,
+  a CloudWatch dashboard and alarms, structured logs with trace IDs, Last-Write-Wins timestamps, and
+  agent access through an MCP server. The private subnets still reach only S3.
+
+rules:
+  proposal:
+    - State explicitly what is out of scope
+    - List the ADRs that must exist before implementation starts
+  tasks:
+    - ADR tasks come before any implementation task
+    - Every task produces evidence (file, screenshot, test or stack event) that can be shown at the defense

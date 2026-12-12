@@ -1,0 +1,89 @@
+{
+ "node": "bench",
+ "role": "bench",
+ "version": "m4-v1",
+ "instance_id": "i-0e2e5733ec6d98b09",
+ "private_ip": "10.20.0.95",
+ "reported_at": 1797019913,
+ "python_version": "3.9.25",
+ "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS",
+ "healthy": true,
+ "health": null,
+ "monitor": {
+  "published_at": 1797019901,
+  "namespace": "CapstoneKV",
+  "values": 27,
+  "failed_chunks": 0,
+  "cycles": 122,
+  "summary": {
+   "coordinator_up": true,
+   "groups": {
+    "read": {
+     "requests": 0,
+     "errors": 0
+    },
+    "write": {
+     "requests": 0,
+     "errors": 0
+    }
+   },
+   "replicas": {
+    "shard-a-1": {
+     "up": true,
+     "requests": 0,
+     "p99": null
+    },
+    "shard-a-2": {
+     "up": true,
+     "requests": 0,
+     "p99": null
+    },
+    "shard-a-3": {
+     "up": true,
+     "requests": 0,
+     "p99": null
+    },
+    "shard-b-1": {
+     "up": true,
+     "requests": 0,
+     "p99": null
+    },
+    "shard-b-2": {
+     "up": true,
+     "requests": 0,
+     "p99": null
+    },
+    "shard-b-3": {
+     "up": true,
+     "requests": 0,
+     "p99": null
+    }
+   },
+   "shards": {
+    "shard-a": {
+     "items": 153,
+     "requests": 0,
+     "replicas_up": 3,
+     "lag_seconds": {
+      "shard-a-2": 0.0,
+      "shard-a-3": 0.0
+     }
+    },
+    "shard-b": {
+     "items": 150,
+     "requests": 0,
+     "replicas_up": 3,
+     "lag_seconds": {
+      "shard-b-2": 0.0,
+      "shard-b-3": 0.0
+     }
+    }
+   }
+  }
+ },
+ "gateway": {
+  "status": "ok",
+  "role": "gateway",
+  "coordinator": "10.20.10.102:8080"
+ }
+}

@@ -1,0 +1,8 @@
+trace m4-read-1: 5 lines on 3 node(s); started 2026-12-11T19:01:55 UTC
+   start of each request or call, relative to the first one
++    0.0 ms  coordinator  served  GET /tables/demo/items/trace-k1 -> 200 in 3.51 ms
++    0.3 ms  coordinator  called  shard-b-2: POST /internal/get -> 200 in 2.28 ms
++    0.4 ms  coordinator  called  shard-b-3: POST /internal/get -> 200 in 2.58 ms
++    2.0 ms  shard-b-2    served  POST /internal/get -> 200 in 0.2 ms
++    2.2 ms  shard-b-3    served  POST /internal/get -> 200 in 0.19 ms
+Offsets between different nodes depend on their clocks (NTP keeps them within a few milliseconds).

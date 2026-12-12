@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "capstone-kvstore": {
+      "command": "/usr/bin/python3",
+      "args": ["/Users/mac/PycharmProjects/cloud-architecture/capstone-m4/mcp/kvstore_mcp.py"],
+      "env": {
+        "KV_MCP_URL": "http://<bench host public IPv4>:8090",
+        "KV_MCP_AGENT_KEY": "<value of /capstone/agent-key from Parameter Store>",
+        "KV_MCP_TABLES": "agent_notes"
+      }
+    }
+  }
+}

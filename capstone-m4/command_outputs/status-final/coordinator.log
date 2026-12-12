@@ -1,0 +1,84 @@
+2026-12-10T18:08:49+0000 ip-10-20-10-102.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-10T18:08:49+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[2050]: kvstore-bootstrap: role=coordinator version=50ba9847dc617a64b11cf20ca1237b26e6855fde instance=i-0e53ebf8a09f6782e ip=10.20.10.102
+2026-12-10T18:08:50+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[2070]: kvstore-bootstrap: downloaded release 50ba9847dc617a64b11cf20ca1237b26e6855fde sha256 0d5df576ac1d485a
+2026-12-10T18:08:50+0000 ip-10-20-10-102.ec2.internal useradd[2086]: new group: name=kvstore, GID=993
+2026-12-10T18:08:50+0000 ip-10-20-10-102.ec2.internal useradd[2086]: new user: name=kvstore, UID=993, GID=993, home=/home/kvstore, shell=/sbin/nologin, from=none
+2026-12-10T18:08:51+0000 ip-10-20-10-102.ec2.internal systemctl[2121]: Created symlink /etc/systemd/system/multi-user.target.wants/kvstore-node.service → /etc/systemd/system/kvstore-node.service.
+2026-12-10T18:08:51+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[2148]: kvstore-install: started coordinator, release 50ba9847dc617a64b11cf20ca1237b26e6855fde
+2026-12-10T18:08:51+0000 ip-10-20-10-102.ec2.internal systemctl[2149]: Created symlink /etc/systemd/system/timers.target.wants/kvstore-status.timer → /etc/systemd/system/kvstore-status.timer.
+2026-12-10T18:08:51+0000 ip-10-20-10-102.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-10T18:08:51+0000 ip-10-20-10-102.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-10T18:08:51+0000 ip-10-20-10-102.ec2.internal systemd[1]: Started kvstore-node.service - kvstore coordinator.
+2026-12-10T18:08:51+0000 ip-10-20-10-102.ec2.internal python3[2175]: 2026-12-10 18:08:51,744 INFO kvstore coordinator 50ba9847dc617a64b11cf20ca1237b26e6855fde mode=sharded vnodes=128 port=8080 N=3 W=2 R=2
+2026-12-10T18:09:10+0000 ip-10-20-10-102.ec2.internal python3[2175]: 2026-12-10 18:09:10,966 INFO kvstore.coordinator replica shard-b-1 (leader) of shard shard-b registered at http://10.20.11.83:8081; ring version 1, ownership {'shard-b': 1.0}
+2026-12-10T18:09:18+0000 ip-10-20-10-102.ec2.internal python3[2175]: 2026-12-10 18:09:18,644 INFO kvstore.coordinator replica shard-a-1 (leader) of shard shard-a registered at http://10.20.10.58:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T18:09:26+0000 ip-10-20-10-102.ec2.internal python3[2175]: 2026-12-10 18:09:26,517 INFO kvstore.coordinator replica shard-b-3 (follower) of shard shard-b registered at http://10.20.11.201:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T18:09:27+0000 ip-10-20-10-102.ec2.internal python3[2175]: 2026-12-10 18:09:27,884 INFO kvstore.coordinator replica shard-b-2 (follower) of shard shard-b registered at http://10.20.10.105:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T18:10:04+0000 ip-10-20-10-102.ec2.internal python3[2175]: 2026-12-10 18:10:04,030 INFO kvstore.coordinator replica shard-a-3 (follower) of shard shard-a registered at http://10.20.10.96:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T18:10:07+0000 ip-10-20-10-102.ec2.internal python3[2175]: 2026-12-10 18:10:07,732 INFO kvstore.coordinator replica shard-a-2 (follower) of shard shard-a registered at http://10.20.11.14:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-10T18:12:21+0000 ip-10-20-10-102.ec2.internal systemd[1]: Stopping kvstore-node.service - kvstore coordinator...
+2026-12-10T18:12:21+0000 ip-10-20-10-102.ec2.internal python3[2175]: 2026-12-10 18:12:21,128 INFO kvstore signal 15, shutting down
+2026-12-10T18:12:21+0000 ip-10-20-10-102.ec2.internal systemd[1]: kvstore-node.service: Deactivated successfully.
+2026-12-10T18:12:21+0000 ip-10-20-10-102.ec2.internal systemd[1]: Stopped kvstore-node.service - kvstore coordinator.
+-- Boot 89e5e145d0f443aab1f3b408a955ac37 --
+2026-12-11T17:13:54+0000 ip-10-20-10-102.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-11T17:13:54+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[1950]: kvstore-bootstrap: role=coordinator version=50ba9847dc617a64b11cf20ca1237b26e6855fde instance=i-0e53ebf8a09f6782e ip=10.20.10.102
+2026-12-11T17:13:55+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[2027]: kvstore-install: started coordinator, release 50ba9847dc617a64b11cf20ca1237b26e6855fde
+2026-12-11T17:13:55+0000 ip-10-20-10-102.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-11T17:13:55+0000 ip-10-20-10-102.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-11T17:13:55+0000 ip-10-20-10-102.ec2.internal systemd[1]: Started kvstore-node.service - kvstore coordinator.
+2026-12-11T17:13:56+0000 ip-10-20-10-102.ec2.internal python3[2058]: 2026-12-11 17:13:56,056 INFO kvstore coordinator 50ba9847dc617a64b11cf20ca1237b26e6855fde mode=sharded vnodes=128 port=8080 N=3 W=2 R=2
+2026-12-11T17:13:56+0000 ip-10-20-10-102.ec2.internal python3[2058]: 2026-12-11 17:13:56,085 INFO kvstore.coordinator replica shard-b-3 (follower) of shard shard-b registered at http://10.20.11.201:8081; ring version 1, ownership {'shard-b': 1.0}
+2026-12-11T17:13:56+0000 ip-10-20-10-102.ec2.internal python3[2058]: 2026-12-11 17:13:56,260 INFO kvstore.coordinator replica shard-b-2 (follower) of shard shard-b registered at http://10.20.10.105:8081; ring version 1, ownership {'shard-b': 1.0}
+2026-12-11T17:13:56+0000 ip-10-20-10-102.ec2.internal python3[2058]: 2026-12-11 17:13:56,542 INFO kvstore.coordinator replica shard-b-1 (leader) of shard shard-b registered at http://10.20.11.83:8081; ring version 1, ownership {'shard-b': 1.0}
+2026-12-11T17:13:56+0000 ip-10-20-10-102.ec2.internal python3[2058]: 2026-12-11 17:13:56,683 INFO kvstore.coordinator replica shard-a-1 (leader) of shard shard-a registered at http://10.20.10.58:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-11T17:13:56+0000 ip-10-20-10-102.ec2.internal python3[2058]: 2026-12-11 17:13:56,827 INFO kvstore.coordinator replica shard-a-2 (follower) of shard shard-a registered at http://10.20.11.14:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-11T17:13:59+0000 ip-10-20-10-102.ec2.internal python3[2058]: 2026-12-11 17:13:59,822 INFO kvstore.coordinator replica shard-a-3 (follower) of shard shard-a registered at http://10.20.10.96:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}
+2026-12-11T18:06:31+0000 ip-10-20-10-102.ec2.internal python3[2058]: 2026-12-11 18:06:31,985 INFO kvstore signal 15, shutting down
+2026-12-11T18:06:31+0000 ip-10-20-10-102.ec2.internal systemd[1]: Stopping kvstore-node.service - kvstore coordinator...
+2026-12-11T18:06:32+0000 ip-10-20-10-102.ec2.internal systemd[1]: kvstore-node.service: Deactivated successfully.
+2026-12-11T18:06:32+0000 ip-10-20-10-102.ec2.internal systemd[1]: Stopped kvstore-node.service - kvstore coordinator.
+2026-12-11T18:06:32+0000 ip-10-20-10-102.ec2.internal systemd[1]: kvstore-node.service: Consumed 4.729s CPU time.
+-- Boot ed47abde050e41eba1ec1618e2f8b6ba --
+2026-12-11T18:06:50+0000 ip-10-20-10-102.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-11T18:06:50+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[1943]: kvstore-bootstrap: role=coordinator version=m4-v1 instance=i-0e53ebf8a09f6782e ip=10.20.10.102
+2026-12-11T18:06:52+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[1978]: kvstore-bootstrap: downloaded release m4-v1 sha256 c06d4a9d767636ec
+2026-12-11T18:06:53+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[2009]: kvstore-install: agent configuration loaded
+2026-12-11T18:06:53+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[2065]: kvstore-install: started coordinator, release m4-v1
+2026-12-11T18:06:53+0000 ip-10-20-10-102.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-11T18:06:53+0000 ip-10-20-10-102.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-11T18:06:53+0000 ip-10-20-10-102.ec2.internal systemd[1]: kvstore-bootstrap.service: Consumed 1.741s CPU time.
+2026-12-11T18:06:53+0000 ip-10-20-10-102.ec2.internal systemd[1]: Started kvstore-node.service - kvstore coordinator.
+2026-12-11T18:06:53+0000 ip-10-20-10-102.ec2.internal python3[2092]: {"ts":"2026-12-11T18:06:53.891Z","level":"INFO","logger":"kvstore","role":"coordinator","node":"coordinator","msg":"coordinator m4-v1 mode=sharded vnodes=128 port=8080 N=3 W=2 R=2"}
+2026-12-11T18:06:53+0000 ip-10-20-10-102.ec2.internal python3[2092]: {"ts":"2026-12-11T18:06:53.892Z","level":"INFO","logger":"kvstore","role":"coordinator","node":"coordinator","msg":"agent access: key set, tables agent_notes"}
+2026-12-11T18:06:54+0000 ip-10-20-10-102.ec2.internal python3[2092]: {"ts":"2026-12-11T18:06:54.408Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"e417ff9d0fbc44a0","msg":"replica shard-b-2 (follower) of shard shard-b registered at http://10.20.10.105:8081; ring version 1, ownership {'shard-b': 1.0}"}
+2026-12-11T18:06:54+0000 ip-10-20-10-102.ec2.internal python3[2092]: {"ts":"2026-12-11T18:06:54.723Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"488e3546175749c8","msg":"replica shard-a-3 (follower) of shard shard-a registered at http://10.20.10.96:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}"}
+2026-12-11T18:06:54+0000 ip-10-20-10-102.ec2.internal python3[2092]: {"ts":"2026-12-11T18:06:54.838Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"3ee5e9d89b854ca0","msg":"replica shard-b-1 (leader) of shard shard-b registered at http://10.20.11.83:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}"}
+2026-12-11T18:06:55+0000 ip-10-20-10-102.ec2.internal python3[2092]: {"ts":"2026-12-11T18:06:55.586Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"602bd82431d34c5e","msg":"replica shard-a-1 (leader) of shard shard-a registered at http://10.20.10.58:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}"}
+2026-12-11T18:06:57+0000 ip-10-20-10-102.ec2.internal python3[2092]: {"ts":"2026-12-11T18:06:57.198Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"d53642f3aaf9498a","msg":"replica shard-a-2 (follower) of shard shard-a registered at http://10.20.11.14:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}"}
+2026-12-11T18:06:59+0000 ip-10-20-10-102.ec2.internal python3[2092]: {"ts":"2026-12-11T18:06:59.873Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"c71757d52b514cfb","msg":"replica shard-b-3 (follower) of shard shard-b registered at http://10.20.11.201:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}"}
+2026-12-11T18:46:54+0000 ip-10-20-10-102.ec2.internal python3[2092]: {"ts":"2026-12-11T18:46:54.542Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"ffcce2d26ead4e22","msg":"table demo registered"}
+2026-12-11T19:22:03+0000 ip-10-20-10-102.ec2.internal python3[2092]: {"ts":"2026-12-11T19:22:03.843Z","level":"INFO","logger":"kvstore","role":"coordinator","node":"coordinator","msg":"signal 15, shutting down"}
+2026-12-11T19:22:03+0000 ip-10-20-10-102.ec2.internal systemd[1]: Stopping kvstore-node.service - kvstore coordinator...
+2026-12-11T19:22:04+0000 ip-10-20-10-102.ec2.internal systemd[1]: kvstore-node.service: Deactivated successfully.
+2026-12-11T19:22:04+0000 ip-10-20-10-102.ec2.internal systemd[1]: Stopped kvstore-node.service - kvstore coordinator.
+2026-12-11T19:22:04+0000 ip-10-20-10-102.ec2.internal systemd[1]: kvstore-node.service: Consumed 39.136s CPU time.
+-- Boot b1438061263545158b2bf998d1aaf0d9 --
+2026-12-11T19:33:20+0000 ip-10-20-10-102.ec2.internal systemd[1]: Starting kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag)...
+2026-12-11T19:33:20+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[1938]: kvstore-bootstrap: role=coordinator version=m4-v1 instance=i-0e53ebf8a09f6782e ip=10.20.10.102
+2026-12-11T19:33:22+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[1979]: kvstore-install: agent configuration loaded
+2026-12-11T19:33:22+0000 ip-10-20-10-102.ec2.internal bootstrap.sh[2035]: kvstore-install: started coordinator, release m4-v1
+2026-12-11T19:33:22+0000 ip-10-20-10-102.ec2.internal systemd[1]: kvstore-bootstrap.service: Deactivated successfully.
+2026-12-11T19:33:22+0000 ip-10-20-10-102.ec2.internal systemd[1]: Finished kvstore-bootstrap.service - kvstore bootstrap (download release named by the KvVersion tag).
+2026-12-11T19:33:22+0000 ip-10-20-10-102.ec2.internal systemd[1]: kvstore-bootstrap.service: Consumed 1.037s CPU time.
+2026-12-11T19:33:22+0000 ip-10-20-10-102.ec2.internal systemd[1]: Started kvstore-node.service - kvstore coordinator.
+2026-12-11T19:33:23+0000 ip-10-20-10-102.ec2.internal python3[2062]: {"ts":"2026-12-11T19:33:23.028Z","level":"INFO","logger":"kvstore.catalog","role":"coordinator","node":"coordinator","msg":"loaded 1 table(s) from /var/lib/kvstore/catalog.json"}
+2026-12-11T19:33:23+0000 ip-10-20-10-102.ec2.internal python3[2062]: {"ts":"2026-12-11T19:33:23.029Z","level":"INFO","logger":"kvstore","role":"coordinator","node":"coordinator","msg":"coordinator m4-v1 mode=sharded vnodes=128 port=8080 N=3 W=2 R=2"}
+2026-12-11T19:33:23+0000 ip-10-20-10-102.ec2.internal python3[2062]: {"ts":"2026-12-11T19:33:23.030Z","level":"INFO","logger":"kvstore","role":"coordinator","node":"coordinator","msg":"agent access: key set, tables agent_notes"}
+2026-12-11T19:33:23+0000 ip-10-20-10-102.ec2.internal python3[2062]: {"ts":"2026-12-11T19:33:23.060Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"f5be3ce691164cbc","msg":"replica shard-a-2 (follower) of shard shard-a registered at http://10.20.11.14:8081; ring version 1, ownership {'shard-a': 1.0}"}
+2026-12-11T19:33:23+0000 ip-10-20-10-102.ec2.internal python3[2062]: {"ts":"2026-12-11T19:33:23.306Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"43716fae6e4e4b52","msg":"replica shard-b-1 (leader) of shard shard-b registered at http://10.20.11.83:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}"}
+2026-12-11T19:33:23+0000 ip-10-20-10-102.ec2.internal python3[2062]: {"ts":"2026-12-11T19:33:23.333Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"9833e259c29243ea","msg":"replica shard-a-3 (follower) of shard shard-a registered at http://10.20.10.96:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}"}
+2026-12-11T19:33:23+0000 ip-10-20-10-102.ec2.internal python3[2062]: {"ts":"2026-12-11T19:33:23.766Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"363c2dcc9d574db6","msg":"replica shard-b-2 (follower) of shard shard-b registered at http://10.20.10.105:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}"}
+2026-12-11T19:33:23+0000 ip-10-20-10-102.ec2.internal python3[2062]: {"ts":"2026-12-11T19:33:23.902Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"04f8ada25fba47a5","msg":"replica shard-a-1 (leader) of shard shard-a registered at http://10.20.10.58:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}"}
+2026-12-11T19:33:29+0000 ip-10-20-10-102.ec2.internal python3[2062]: {"ts":"2026-12-11T19:33:29.085Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"cd07d4fe01d14445","msg":"replica shard-b-3 (follower) of shard shard-b registered at http://10.20.11.201:8081; ring version 2, ownership {'shard-a': 0.4927, 'shard-b': 0.5073}"}
+2026-12-11T19:45:43+0000 ip-10-20-10-102.ec2.internal python3[2062]: {"ts":"2026-12-11T19:45:43.294Z","level":"INFO","logger":"kvstore.coordinator","role":"coordinator","node":"coordinator","trace_id":"bf1f4f3c880d4bd3","msg":"table agent_notes registered"}

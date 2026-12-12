@@ -1,0 +1,10 @@
+node         up   state   requests since start
+coordinator  yes  up                      6956
+shard-a-1    yes  up                      4399
+shard-a-2    yes  up                       679
+shard-a-3    yes  up                       679
+shard-b-1    yes  up                      4312
+shard-b-2    yes  up                       663
+shard-b-3    yes  up                       663
+shard-a: replicas up 3/3, items 152, requests routed 1824, follower lag: shard-a-2 0.0 s, shard-a-3 0.0 s
+shard-b: replicas up 3/3, items 148, requests routed 1776, follower lag: shard-b-2 0.0 s, shard-b-3 0.0 s

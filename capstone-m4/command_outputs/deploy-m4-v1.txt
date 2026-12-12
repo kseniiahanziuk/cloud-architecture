@@ -1,0 +1,19 @@
+caller `arn:aws:sts::547147991686:assumed-role/voclabs/user5166191=khanziuk@kse.org.ua`
+`capstone-network`: No changes to deploy. Stack capstone-network is up to date
+`capstone-artifacts`: No changes to deploy. Stack capstone-artifacts is up to date
+uploaded release, sha256 `c06d4a9d767636ec`
+YCSB binding copied from `releases/50ba9847dc617a64b11cf20ca1237b26e6855fde/kvstore-ycsb.jar`
+agent key created in SSM Parameter Store: /capstone/agent-key (SecureString)
+agent access: tables `agent_notes`, key hash `7696b034aed4...` in s3://capstone-artifacts-547147991686/config/agent.json
+upgrading the M3 stack in place (same instances, replicas keep their logs)
+`capstone-app`: Successfully created/updated stack - capstone-app
+alarm e-mails off while the nodes restart
+rebooted i-0e53ebf8a09f6782e i-036349c966f46cdb3 i-0b25bf76eb0d4f45d i-0e38f9053e39489a0 i-0671469622ea4529c i-0e0433bdf9d6a7327 i-0346d0ece95bf8d11 i-0e2e5733ec6d98b09
+18:06:43 waiting for: coordinator (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-a-1 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-a-2 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-a-3 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-b-1 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-b-2 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-b-3 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), bench (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde)
+18:07:09 waiting for: coordinator (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-a-1 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-a-2 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-a-3 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-b-1 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-b-2 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), shard-b-3 (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde), bench (runs 50ba9847dc617a64b11cf20ca1237b26e6855fde)
+18:07:34 all nodes on m4-v1
+coordinator (inside the VPC): `http://10.20.10.102:8080`
+dashboard: https://us-east-1.console.aws.amazon.com/cloudwatch/home?region=us-east-1#dashboards/dashboard/capstone-kvstore
+agent gateway (open to AgentCidr only): `http://3.215.117.238:8090`
+waiting 150 s before turning the alarm e-mails on (first monitor values)
+alarm e-mails on again
